@@ -1,9 +1,33 @@
 # lol-draft-analytics
 
-Pipeline en Python que predice el próximo pick o ban en el draft de League of Legends
-profesional y mide cuánto dice el draft sobre quién gana. Usa datos de GRID (Riot Open Access).
+**¿Se puede anticipar qué campeón va a elegir un equipo profesional de League of Legends?**
+Este proyecto predice el próximo pick o ban de un draft, con datos oficiales de GRID
+(Riot Open Access) y un modelo de machine learning en Python.
+
+![Página del predictor con un draft de T1 contra Bilibili Gaming en el turno 10](graficos/pagina.png)
+
+*La página local con un draft de Worlds 2026. Es un ejemplo de uso, no una prueba de acierto:
+el historial del modelo ya incluye ese game.*
+
+## En 30 segundos
+
+- **El problema:** antes de cada game, los dos equipos se turnan para prohibir (*ban*) y elegir
+  (*pick*) campeones. Son 20 turnos, con más de 100 opciones en cada uno.
+- **Los datos:** 6.209 games profesionales desde 2024, con 124.180 picks y bans, descargados
+  de la API de GRID.
+- **El resultado:** en partidos que no usó para entrenar, el campeón elegido está entre las
+  5 primeras opciones del modelo el **60 %** de las veces en picks y el **62 %** en bans. Con
+  la regla simple de proponer los más elegidos, 27 % y 42 %.
+- **El hallazgo:** el draft dice muy poco sobre quién gana. Sumarlo a la fuerza de los equipos
+  no mejoró la predicción de forma medible.
+
+**Qué hay detrás:** cliente GraphQL con límite de pedidos y descarga que se puede retomar,
+controles de calidad de los datos, validación temporal (entrenar con el pasado, medir en el
+futuro), chequeos de que no se use información del futuro y una página web para probarlo.
 
 ## Resultados
+
+Un acierto **top-5** significa que el campeón real estaba entre las 5 primeras opciones.
 
 Medido en 776 games desde agosto de 2026, posteriores a todo el entrenamiento:
 
@@ -87,6 +111,8 @@ Copiar `.env.example` como `.env`, completar la key propia de GRID y después:
 
 ## Probarlo con un draft
 
+Requiere haber corrido los pasos anteriores.
+
 ```powershell
 .venv\Scripts\python.exe src\servidor.py
 ```
@@ -100,4 +126,4 @@ solo en la computadora donde se corre.
 - `src/`: código (cliente de la API, exploración, parseo y modelos)
 - `data/raw/`: respuestas crudas de la API
 - `data/processed/`: tablas listas para analizar
-- `graficos/`: gráficos generados
+- `graficos/`: gráficos generados y captura de la página
