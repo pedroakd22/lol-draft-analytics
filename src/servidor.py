@@ -14,12 +14,15 @@ import pandas as pd
 from baseline import cargar
 from calibrar import probabilidades
 from cliente import RAIZ
+from explicar import Historial, aportes, razones
+from features import fase
 from jugadores import TABLA, ConJugadores
 from probar_draft import ORDEN_EQUIPOS, ORDEN_TIPOS
 
 PUERTO = 8765
 PAGINA = Path(__file__).with_name("pagina.html")
 MODELO = RAIZ / "modelos" / "modelo_jugadores.joblib"
+PRIMEROS = 5         # a cuántos campeones se les explica la predicción
 EN_VIVO = "en vivo"  # nombre del game que se está cargando en la página
 
 
@@ -39,6 +42,7 @@ class Predictor:
                 self.memoria.aprender(g)
         self.memoria.avanzar(dia)
         self.memoria.preparar_dia()
+        self.historial = Historial(pasado, tabla)
 
         actual = pasado[pasado["dia"] >= f"{dia.year}-01-01"]
         # Nombre más reciente de cada equipo, y su liga local más reciente
@@ -122,8 +126,33 @@ class Predictor:
         tipo, cand, x, _ = next(islice(turnos, len(hechos), None))
         p = probabilidades(self.modelos[tipo].decision_function(x))
         orden = (-p).argsort(kind="stable")
-        return {"tipo": tipo, "ranking": [
-            {"campeon": self.campeones[cand[k]], "chance": float(p[k])} for k in orden]}
+        ranking = [{"campeon": self.campeones[cand[k]], "chance": float(p[k])} for k in orden]
+        turno = self._describir(d, g, previos, len(hechos))
+        for r, a in zip(ranking, aportes(self.modelos[tipo], x[orden], PRIMEROS)):
+            r["razones"] = razones(a, r["campeon"], turno(r["campeon"]), self.historial)
+        return {"tipo": tipo, "ranking": ranking}
+
+    def _describir(self, d, g, previos, n):
+        """Lo que hace falta para contar con palabras las razones del turno `n`."""
+        m, f = self.memoria, g.iloc[n]
+        ids = m.id
+        propio, otro = ((f["equipo_id"], f["rival_id"]) if f["tipo"] == "pick"
+                        else (f["rival_id"], f["equipo_id"]))
+        hechos = g.iloc[:n]
+        picks = {e: list(hechos.loc[(hechos["tipo"] == "pick") & (hechos["equipo_id"] == e), "campeon"])
+                 for e in (propio, otro)}
+        momento = m.fases[fase(n + 1)]
+        serie = {(e, t): {c for p in previos for c in
+                          p.loc[(p["equipo_id"] == e) & (p["tipo"] == t), "campeon"]}
+                 for e in (propio, otro) for t in ("pick", "ban")}
+        fijo = {
+            "tipo": f["tipo"], "equipo": f["equipo_id"], "rival": f["rival_id"],
+            "nombre": {e["id"]: e["nombre"] for e in self.equipos}, "serie": serie,
+            "titulares": {d["azul"]: d["titulares_azul"], d["rojo"]: d["titulares_rojo"]}}
+        return lambda c: {**fijo, "datos": {
+            "momento_puesto": int((momento > momento[ids[c]]).sum()),
+            "companeros": {x: m.af[ids[c], ids[x]] for x in picks[propio]},
+            "enfrente": {x: m.co[ids[c], ids[x]] for x in picks[otro]}}}
 
 
 class Pedido(BaseHTTPRequestHandler):

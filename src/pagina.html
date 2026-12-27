@@ -39,6 +39,7 @@ button:disabled { opacity: .45; cursor: default; }
 #top button { width: 100%; display: grid; grid-template-columns: 22px 130px 1fr 48px; gap: 8px; align-items: center; text-align: left; padding: 10px; }
 #top b { font-size: 16px; }
 #top .chance { text-align: right; font-variant-numeric: tabular-nums; }
+#top .porque { grid-column: 2 / -1; color: var(--gris); font-size: 13px; }
 #suma { margin: -8px 0 18px; } #suma:empty { display: none; }
 .barra { height: 8px; border-radius: 0 4px 4px 0; background: var(--gris); }
 .t-blue .barra { background: var(--azul); } .t-red .barra { background: var(--rojo); }
@@ -190,7 +191,7 @@ async function actualizar() {
   }
   const lado = ladoDe(n), tipo = info.orden_tipos[n];
   $("turno").textContent = `Turno ${n + 1}: ${tipo} de ${nombre($(lado === "blue" ? "azul" : "rojo").value)}`;
-  $("ayuda").textContent = "Lo más probable según el modelo. Tocá el campeón que salió.";
+  $("ayuda").textContent = "Lo más probable según el modelo, y qué lo favorece frente a otros candidatos fuertes. Tocá el campeón que salió.";
   $("top").className = "t-" + lado;
 
   let datos;
@@ -211,6 +212,10 @@ async function actualizar() {
     barra.style.width = Math.max(2, 100 * r.chance / ranking[0].chance) + "%";
     pista.append(barra);
     b.append(crear("span", i + 1), crear("b", r.campeon), pista, crear("span", pct(r.chance), "chance"));
+    if (r.razones.length) {
+      const t = r.razones.map(x => x.texto).join(" · ");
+      b.append(crear("span", t[0].toUpperCase() + t.slice(1), "porque"));
+    }
     b.onclick = () => elegir(r.campeon);
     li.append(b);
     return li;

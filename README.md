@@ -69,6 +69,22 @@ cuántas el campeón salió de verdad. En los mismos 776 games:
   Se probó un ajuste extra con junio y julio y casi no mejoraba, así que no se usa.
 - **Dónde falla:** cuando está muy seguro de un pick se queda corto. Son pocos casos (402).
 
+## ¿Por qué propone a cada campeón?
+
+Debajo de cada campeón, la página cuenta qué lo favorece: "combina con Xayah: juntos en 125
+games", "Peyz lo jugó 19 veces en 2026".
+
+- **Cómo se elige la razón:** `src/explicar.py` mide con valores de Shapley cuánto empuja
+  cada grupo de datos (meta, momento del draft, equipo, rival, compañeros, enfrentamientos,
+  serie y jugadores), comparado con los 20 candidatos más fuertes del turno.
+- **Cuándo se muestra:** solo si empuja a favor y el hecho se ve en los partidos. Si no, se
+  pasa a la siguiente o no se muestra ninguna.
+- **Qué se comprobó:** 649 frases con números coinciden con los datos crudos. En 240 turnos,
+  neutralizar el dato principal le baja 11,8 puntos a la chance del primer campeón; hacerlo
+  con uno que no se cita, 0,4.
+- **Límite:** explica qué mira el modelo, no qué piensa el equipo. Que dos cosas coincidan
+  seguido no significa que una cause la otra.
+
 ## ¿El draft predice quién gana?
 
 Muy poco. `src/ganador.py` compara capas de información, con el draft ya terminado, en
@@ -139,7 +155,7 @@ Requiere haber corrido los pasos anteriores.
 ```
 
 Cuando diga "Listo", abrir http://localhost:8765. La página muestra el top-5 en cada
-turno con sus porcentajes, recuerda los campeones usados en la serie y permite cambiar los titulares. Funciona
+turno con sus porcentajes y razones, recuerda los campeones usados en la serie y permite cambiar los titulares. Funciona
 solo en la computadora donde se corre.
 
 ## Estructura
