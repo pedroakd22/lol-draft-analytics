@@ -1,1 +1,103 @@
 # lol-draft-analytics
+
+Pipeline en Python que predice el próximo pick o ban en el draft de League of Legends
+profesional y mide cuánto dice el draft sobre quién gana. Usa datos de GRID (Riot Open Access).
+
+## Resultados
+
+Medido en 776 games desde agosto de 2026, posteriores a todo el entrenamiento:
+
+| | Top-1 | Top-3 | Top-5 |
+|---|---|---|---|
+| Picks, baseline | 6,4 % | 17,8 % | 26,9 % |
+| **Picks, modelo** | **24,5 %** | **45,3 %** | **58,1 %** |
+| Bans, baseline | 14,9 % | 31,0 % | 41,6 % |
+| **Bans, modelo** | **23,7 %** | **48,1 %** | **61,4 %** |
+
+- **Baseline:** los campeones más elegidos en los últimos 200 games (100 para bans)
+  que sigan disponibles.
+- **Modelo:** gradient boosting que puntúa a cada campeón disponible según el meta
+  reciente, los hábitos de los equipos y lo ya elegido en el draft y en la serie.
+- **Validación temporal:** la configuración se eligió con junio y julio de 2026. El test se
+  usó dos veces: para este modelo y para confirmar la variante con jugadores.
+- **Variante con jugadores** (`src/jugadores.py`): suma qué campeones usa cada titular.
+  El top-5 sube a 60,1 % en picks y 62,0 % en bans; el top-1 casi no cambia. Es la que
+  usa la página.
+
+![Modelo contra baseline](graficos/5_modelo_contra_baseline.png)
+
+## ¿El draft predice quién gana?
+
+Muy poco. `src/ganador.py` compara capas de información, con el draft ya terminado, en
+774 games desde agosto de 2026:
+
+| Qué mira el modelo | Acierto | Log loss (menos es mejor) |
+|---|---|---|
+| Solo el lado (siempre azul) | 58,7 % | 0,685 |
+| Solo los campeones | 58,1 % | 0,681 |
+| Campeones y quién los juega | 58,4 % | 0,667 |
+| **Fuerza de los equipos** | **60,9 %** | **0,643** |
+| Equipos + campeones | 61,0 % | 0,643 |
+| Todo junto | 60,5 % | 0,644 |
+
+- **Los equipos aportan información:** su mejora en log loss se distingue del azar. La del
+  acierto no alcanza a distinguirse.
+- **Sumar el draft a los equipos no mejora nada medible.** No prueba que el draft no
+  importe: dice que, con estos datos y este método, su efecto no se ve.
+- **Fuerza de los equipos:** Elo, experiencia de los jugadores y marcador de la serie.
+- **Configuración:** se eligió con junio y julio de 2026, y el test de este modelo se
+  corrió una sola vez.
+
+## Uso de los datos
+
+Proyecto personal y académico, **estrictamente no comercial**, y **sin ninguna
+relación con apuestas**. Los datos descargados y los modelos entrenados
+no se publican en este repositorio. Proyecto independiente, sin afiliación con Riot Games
+ni con GRID.
+
+## Stack
+
+Python, requests, pandas, numpy, scikit-learn, matplotlib y seaborn.
+
+## Cómo correrlo (Windows)
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+Copiar `.env.example` como `.env`, completar la key propia de GRID y después:
+
+```powershell
+.venv\Scripts\python.exe src\explorar_schema.py
+.venv\Scripts\python.exe src\probar_draft.py
+.venv\Scripts\python.exe src\catalogo.py
+.venv\Scripts\python.exe src\descargar.py
+.venv\Scripts\python.exe src\tabla.py
+.venv\Scripts\python.exe src\baseline.py
+.venv\Scripts\python.exe src\modelo.py validar
+.venv\Scripts\python.exe src\modelo.py test
+.venv\Scripts\python.exe src\jugadores.py tabla
+.venv\Scripts\python.exe src\jugadores.py test
+.venv\Scripts\python.exe src\ganador.py validar
+.venv\Scripts\python.exe src\ganador.py test
+.venv\Scripts\python.exe src\graficos.py
+.venv\Scripts\python.exe src\ejemplo.py 3012978 1
+```
+
+## Probarlo con un draft
+
+```powershell
+.venv\Scripts\python.exe src\servidor.py
+```
+
+Cuando diga "Listo", abrir http://localhost:8765. La página muestra el top-5 en cada
+turno, recuerda los campeones usados en la serie y permite cambiar los titulares. Funciona
+solo en la computadora donde se corre.
+
+## Estructura
+
+- `src/`: código (cliente de la API, exploración, parseo y modelos)
+- `data/raw/`: respuestas crudas de la API
+- `data/processed/`: tablas listas para analizar
+- `graficos/`: gráficos generados

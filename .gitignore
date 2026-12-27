@@ -1,0 +1,22 @@
+# Secretos: la key nunca se sube
+.env
+.env.*
+!.env.example
+
+# Datos descargados (se regeneran con los scripts)
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# Python
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+
+# Modelo entrenado (se regenera con modelo.py)
+modelos/
+
+# Configuración local y carpeta todavía vacía
+.claude/
+notebooks/
