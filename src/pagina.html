@@ -46,6 +46,9 @@ button:disabled { opacity: .45; cursor: default; }
 #buscar { width: 100%; }
 #lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 6px; max-height: 250px; overflow: auto; margin-top: 8px; padding: 2px; }
 #lista button { padding: 5px 7px; font-size: 13px; text-align: left; overflow-wrap: anywhere; }
+.plan { min-height: 40px; }
+.plan div { margin-bottom: 10px; } .plan b { display: block; }
+.plan .tipo { color: var(--gris); font-size: 12px; }
 .titulares { display: grid; gap: 4px; }
 .titulares select { width: 100%; padding: 4px 6px; font-size: 14px; }
 .acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
@@ -74,7 +77,7 @@ button:disabled { opacity: .45; cursor: default; }
   </div>
 
   <div class="tablero">
-    <section class="panel blue"><div id="lado-blue"></div><h3>Titulares</h3><div class="titulares" id="tit-blue"></div></section>
+    <section class="panel blue"><div id="lado-blue"></div><h3>Plan del draft</h3><div class="plan" id="plan-blue"></div><div id="bans-blue"></div><h3>Titulares</h3><div class="titulares" id="tit-blue"></div></section>
     <section class="panel" id="centro">
       <h2 id="turno" aria-live="polite"></h2>
       <div class="nota" id="ayuda"></div>
@@ -92,7 +95,7 @@ button:disabled { opacity: .45; cursor: default; }
       </div>
       <div class="nota" id="series"></div>
     </section>
-    <section class="panel red"><div id="lado-red"></div><h3>Titulares</h3><div class="titulares" id="tit-red"></div></section>
+    <section class="panel red"><div id="lado-red"></div><h3>Plan del draft</h3><div class="plan" id="plan-red"></div><div id="bans-red"></div><h3>Titulares</h3><div class="titulares" id="tit-red"></div></section>
   </div>
 </main>
 
@@ -124,9 +127,10 @@ function borrador() {
 }
 
 function dibujarLado(lado) {
-  const caja = $("lado-" + lado);
-  caja.replaceChildren(crear("h2", nombre($(lado === "blue" ? "azul" : "rojo").value)));
-  for (const [tipo, titulo] of [["pick", "Picks"], ["ban", "Bans"]]) {
+  $("lado-" + lado).replaceChildren(crear("h2", nombre($(lado === "blue" ? "azul" : "rojo").value)));
+  $("bans-" + lado).replaceChildren();
+  for (const [tipo, titulo, id] of [["pick", "Picks", "lado-"], ["ban", "Bans", "bans-"]]) {
+    const caja = $(id + lado);
     caja.append(crear("h3", titulo));
     info.orden_tipos.forEach((t, i) => {
       if (t !== tipo || ladoDe(i) !== lado) return;
@@ -158,6 +162,26 @@ function dibujarTitulares(lado) {
   }));
 }
 
+// Qué se ve en los picks de cada equipo. Si falla, el resto de la página sigue andando.
+async function dibujarPlan(mio) {
+  let planes = null;
+  try {
+    const r = await fetch("/api/plan", { method: "POST", body: JSON.stringify(borrador()) });
+    if (r.ok) planes = await r.json();
+  } catch {}
+  if (mio !== pedido) return;
+  for (const lado of ["blue", "red"]) {
+    const lineas = planes?.[lado] ?? [];
+    $("plan-" + lado).replaceChildren(...lineas.map(l => {
+      const d = crear("div");
+      d.append(crear("span", l.tipo, "tipo"), crear("b", l.texto), crear("span", l.detalle, "nota"));
+      return d;
+    }));
+    if (!lineas.length) $("plan-" + lado).append(crear("span",
+      planes ? "Todavía no se ve nada claro en sus picks." : "No se pudo calcular.", "nota"));
+  }
+}
+
 function dibujarLista() {
   const q = simple($("buscar").value);
   const hay = ranking.map(r => r.campeon).filter(c => simple(c).includes(q)).sort();
@@ -173,6 +197,7 @@ function dibujarLista() {
 async function actualizar() {
   const n = estado.campeones.length, completo = n === 20, mio = ++pedido;
   for (const lado of ["blue", "red"]) { dibujarLado(lado); dibujarTitulares(lado); }
+  dibujarPlan(mio);
   $("deshacer").disabled = !n;
   $("siguiente").disabled = !completo || estado.previos.length >= 4;
   // Con un draft empezado, cambiar equipos o quién abre mezclaría los turnos

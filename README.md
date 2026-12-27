@@ -4,7 +4,7 @@
 Este proyecto predice el próximo pick o ban de un draft, con datos oficiales de GRID
 (Riot Open Access) y un modelo de machine learning en Python.
 
-![Página del predictor con un draft de T1 contra Bilibili Gaming en el turno 10](graficos/pagina.png)
+![Página del predictor con un draft de T1 contra Bilibili Gaming en el turno 20](graficos/pagina.png)
 
 *La página local con un draft de Worlds 2026. Es un ejemplo de uso, no una prueba de acierto:
 el historial del modelo ya incluye ese game.*
@@ -85,6 +85,22 @@ games", "Peyz lo jugó 19 veces en 2026".
 - **Límite:** explica qué mira el modelo, no qué piensa el equipo. Que dos cosas coincidan
   seguido no significa que una cause la otra.
 
+## ¿A qué apunta cada draft?
+
+Debajo de los picks, la página describe el draft de cada equipo. Esto no usa el modelo: lo
+calcula `src/plan.py` contando partidos de 2026.
+
+- **Dupla:** campeones que salen juntos mucho más de lo esperable, como Yunara y Lulu
+  (303 games juntos).
+- **Prioridad:** si el equipo aseguró la botlane en sus 3 primeros picks (42 % de los
+  drafts) o la dejó para el final (23 %). GRID no informa la posición de cada jugador, así
+  que se deduce: cada equipo tiene una persona por puesto, y cada una repite el suyo.
+- **Estilo:** campeones para pelear juntos, proteger al tirador, atrapar, desgastar o dividir
+  el mapa. Es una clasificación hecha a mano.
+- **Qué se comprobó:** las cuentas de 266 duplas coinciden con los datos crudos. El estilo,
+  en cambio, **no mostró un patrón**: salvo desgaste (2,8 % contra 2,2 %), ninguno aparece más
+  que en drafts mezclados al azar. Describe a los campeones, no prueba un plan.
+
 ## ¿El draft predice quién gana?
 
 Muy poco. `src/ganador.py` compara capas de información, con el draft ya terminado, en
@@ -142,6 +158,7 @@ Copiar `.env.example` como `.env`, completar la key propia de GRID y después:
 .venv\Scripts\python.exe src\calibrar.py test
 .venv\Scripts\python.exe src\ganador.py validar
 .venv\Scripts\python.exe src\ganador.py test
+.venv\Scripts\python.exe src\plan.py
 .venv\Scripts\python.exe src\graficos.py
 .venv\Scripts\python.exe src\ejemplo.py 3012978 1
 ```
@@ -155,8 +172,9 @@ Requiere haber corrido los pasos anteriores.
 ```
 
 Cuando diga "Listo", abrir http://localhost:8765. La página muestra el top-5 en cada
-turno con sus porcentajes y razones, recuerda los campeones usados en la serie y permite cambiar los titulares. Funciona
-solo en la computadora donde se corre.
+turno con sus porcentajes y razones, describe el plan de cada draft, recuerda los campeones
+usados en la serie y permite cambiar los titulares. Funciona solo en la computadora donde se
+corre.
 
 ## Estructura
 

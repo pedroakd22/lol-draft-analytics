@@ -17,6 +17,7 @@ from cliente import RAIZ
 from explicar import Historial, aportes, razones
 from features import fase
 from jugadores import TABLA, ConJugadores
+from plan import Planes
 from probar_draft import ORDEN_EQUIPOS, ORDEN_TIPOS
 
 PUERTO = 8765
@@ -43,6 +44,7 @@ class Predictor:
         self.memoria.avanzar(dia)
         self.memoria.preparar_dia()
         self.historial = Historial(pasado, tabla)
+        self.planes = Planes(pasado, tabla)
 
         actual = pasado[pasado["dia"] >= f"{dia.year}-01-01"]
         # Nombre más reciente de cada equipo, y su liga local más reciente
@@ -82,7 +84,7 @@ class Predictor:
             "liga": draft["liga"], "bloqueados": "|".join(sorted(bloqueados)),
         })
 
-    def _validar(self, d):
+    def _validar(self, d, maximo=19):
         equipos = {e["id"] for e in self.equipos}
         for g in [d, *d["previos"]]:
             if g["azul"] not in equipos or g["rojo"] not in equipos or g["azul"] == g["rojo"]:
@@ -98,7 +100,7 @@ class Predictor:
             raise ValueError("Cada equipo necesita 5 titulares")
         if len(set(elegidos)) != 10:
             raise ValueError("Hay un jugador repetido entre los titulares")
-        if d["liga"] not in self.ligas or len(d["campeones"]) >= 20:
+        if d["liga"] not in self.ligas or len(d["campeones"]) > maximo:
             raise ValueError("Draft inválido")
         if any(len(g["campeones"]) != 20 for g in d["previos"]):
             raise ValueError("Los games anteriores tienen que estar completos")
@@ -131,6 +133,15 @@ class Predictor:
         for r, a in zip(ranking, aportes(self.modelos[tipo], x[orden], PRIMEROS)):
             r["razones"] = razones(a, r["campeon"], turno(r["campeon"]), self.historial)
         return {"tipo": tipo, "ranking": ranking}
+
+    def plan(self, d):
+        """Duplas, prioridad y estilo de los picks de cada lado. No usa el modelo."""
+        self._validar(d, maximo=20)
+        t = self._tabla({**d, "game": 1}, d["campeones"], ())
+        nombres = {e["id"]: e["nombre"] for e in self.equipos}
+        return {lado: self.planes.describir(d[clave], nombres[d[clave]], list(
+                    t.loc[(t["tipo"] == "pick") & (t["lado"] == lado), "campeon"]))
+                for lado, clave in (("blue", "azul"), ("red", "rojo"))}
 
     def _describir(self, d, g, previos, n):
         """Lo que hace falta para contar con palabras las razones del turno `n`."""
@@ -180,11 +191,12 @@ class Pedido(BaseHTTPRequestHandler):
             self._responder(404, {"error": "No existe"})
 
     def do_POST(self):
-        if self.path != "/api/predecir":
+        accion = {"/api/predecir": self.predictor.predecir, "/api/plan": self.predictor.plan}.get(self.path)
+        if not accion:
             return self._responder(404, {"error": "No existe"})
         try:
             datos = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
-            self._responder(200, self.predictor.predecir(datos))
+            self._responder(200, accion(datos))
         except (ValueError, KeyError, TypeError) as e:
             self._responder(400, {"error": str(e)})
 
