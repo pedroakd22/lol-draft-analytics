@@ -36,8 +36,10 @@ button:disabled { opacity: .45; cursor: default; }
 .lugar.ban b { font-weight: 400; text-decoration: line-through; text-decoration-color: var(--gris); }
 .lugar.ahora { background: color-mix(in srgb, currentColor 9%, transparent); border-radius: 4px; }
 #top { display: grid; gap: 6px; margin: 12px 0 18px; padding: 0; list-style: none; }
-#top button { width: 100%; display: grid; grid-template-columns: 22px 130px 1fr; gap: 8px; align-items: center; text-align: left; padding: 10px; }
+#top button { width: 100%; display: grid; grid-template-columns: 22px 130px 1fr 48px; gap: 8px; align-items: center; text-align: left; padding: 10px; }
 #top b { font-size: 16px; }
+#top .chance { text-align: right; font-variant-numeric: tabular-nums; }
+#suma { margin: -8px 0 18px; } #suma:empty { display: none; }
 .barra { height: 8px; border-radius: 0 4px 4px 0; background: var(--gris); }
 .t-blue .barra { background: var(--azul); } .t-red .barra { background: var(--rojo); }
 #buscar { width: 100%; }
@@ -77,6 +79,7 @@ button:disabled { opacity: .45; cursor: default; }
       <div class="nota" id="ayuda"></div>
       <div id="error" role="alert"></div>
       <ol id="top"></ol>
+      <div class="nota" id="suma"></div>
       <div id="elegir">
         <input id="buscar" type="search" placeholder="Buscar otro campeón (Enter elige el primero)" aria-label="Buscar campeón" autocomplete="off">
         <div id="lista"></div>
@@ -108,6 +111,8 @@ const nombre = id => info.equipos.find(e => e.id === id).nombre;
 // Qué lado juega cada turno (0 a 19), según quién abre
 const ladoDe = (turno, abre = $("abre").value) =>
   info.orden_equipos[turno] === 1 ? abre : (abre === "blue" ? "red" : "blue");
+// Menos de 1 % no se redondea a cero: raro no es imposible
+const pct = p => p < 0.01 ? "<1 %" : Math.round(100 * p) + " %";
 const simple = t => t.normalize("NFD").replace(/[^a-zA-Z]/g, "").toLowerCase();
 
 function borrador() {
@@ -177,7 +182,7 @@ async function actualizar() {
   $("error").textContent = "";
   $("elegir").hidden = completo;
   ranking = [];
-  $("top").replaceChildren(); $("lista").replaceChildren();
+  $("top").replaceChildren(); $("suma").textContent = ""; $("lista").replaceChildren();
   if (completo) {
     $("turno").textContent = "Draft completo";
     $("ayuda").textContent = "Podés seguir con el próximo game de la serie o empezar de cero.";
@@ -203,13 +208,15 @@ async function actualizar() {
   ranking = datos.ranking;
   $("top").replaceChildren(...ranking.slice(0, 5).map((r, i) => {
     const li = crear("li"), b = crear("button"), pista = crear("div"), barra = crear("div", null, "barra");
-    barra.style.width = Math.max(2, 100 * r.puntaje / ranking[0].puntaje) + "%";
+    barra.style.width = Math.max(2, 100 * r.chance / ranking[0].chance) + "%";
     pista.append(barra);
-    b.append(crear("span", i + 1), crear("b", r.campeon), pista);
+    b.append(crear("span", i + 1), crear("b", r.campeon), pista, crear("span", pct(r.chance), "chance"));
     b.onclick = () => elegir(r.campeon);
     li.append(b);
     return li;
   }));
+  const cinco = ranking.slice(0, 5).reduce((s, r) => s + r.chance, 0);
+  $("suma").textContent = `Entre los 5 suman ${pct(cinco)}. El resto se reparte entre los otros ${ranking.length - 5}.`;
   dibujarLista();
 }
 
@@ -245,7 +252,7 @@ async function iniciar() {
   $("rojo").selectedIndex = 1;
   $("liga").append(...info.ligas.map(l => new Option(l, l)));
   proponerTorneo();
-  $("datos").textContent = `El modelo conoce partidos hasta el ${info.hasta}. Los titulares son los del último game de cada equipo: cambialos si hace falta. Las barras comparan los puntajes entre sí: no son porcentajes de acierto.`;
+  $("datos").textContent = `El modelo conoce partidos hasta el ${info.hasta}. Los titulares son los del último game de cada equipo: cambialos si hace falta. Los porcentajes son la chance que el modelo le da a cada campeón en ese turno.`;
 
   for (const id of ["azul", "rojo"]) $(id).onchange = () => { proponerTorneo(); actualizar(); };
   for (const id of ["abre", "liga", "fearless"]) $(id).onchange = actualizar;

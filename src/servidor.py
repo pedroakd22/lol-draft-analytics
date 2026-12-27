@@ -12,6 +12,7 @@ import joblib
 import pandas as pd
 
 from baseline import cargar
+from calibrar import probabilidades
 from cliente import RAIZ
 from jugadores import TABLA, ConJugadores
 from probar_draft import ORDEN_EQUIPOS, ORDEN_TIPOS
@@ -119,10 +120,10 @@ class Predictor:
             d["rojo"]: [(j, None) for j in d["titulares_rojo"]]}
         turnos = self.memoria.turnos(g, previos)
         tipo, cand, x, _ = next(islice(turnos, len(hechos), None))
-        p = self.modelos[tipo].predict_proba(x)[:, 1]
+        p = probabilidades(self.modelos[tipo].decision_function(x))
         orden = (-p).argsort(kind="stable")
         return {"tipo": tipo, "ranking": [
-            {"campeon": self.campeones[cand[k]], "puntaje": float(p[k])} for k in orden]}
+            {"campeon": self.campeones[cand[k]], "chance": float(p[k])} for k in orden]}
 
 
 class Pedido(BaseHTTPRequestHandler):

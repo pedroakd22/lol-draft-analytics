@@ -43,12 +43,31 @@ Medido en 776 games desde agosto de 2026, posteriores a todo el entrenamiento:
 - **Modelo:** gradient boosting que puntúa a cada campeón disponible según el meta
   reciente, los hábitos de los equipos y lo ya elegido en el draft y en la serie.
 - **Validación temporal:** la configuración se eligió con junio y julio de 2026. El test se
-  usó dos veces: para este modelo y para confirmar la variante con jugadores.
+  usó tres veces: para este modelo, para confirmar la variante con jugadores y para
+  comprobar los porcentajes.
 - **Variante con jugadores** (`src/jugadores.py`): suma qué campeones usa cada titular.
   El top-5 sube a 60,1 % en picks y 62,0 % en bans; el top-1 casi no cambia. Es la que
   usa la página.
 
 ![Modelo contra baseline](graficos/5_modelo_contra_baseline.png)
+
+## ¿Se cumplen los porcentajes?
+
+La página muestra la chance de cada campeón en el turno. Para saber si es confiable,
+`src/calibrar.py` junta todas las veces que el modelo dio una chance parecida y mira en
+cuántas el campeón salió de verdad. En los mismos 776 games:
+
+| Chance que dio el modelo | Picks: dijo / pasó | Bans: dijo / pasó |
+|---|---|---|
+| 5 a 10 % | 7,1 % / 6,9 % | 7,1 % / 6,8 % |
+| 10 a 20 % | 13,7 % / 12,9 % | 13,8 % / 12,9 % |
+| 20 a 30 % | 23,8 % / 23,2 % | 24,0 % / 24,0 % |
+| 30 a 50 % | 37,3 % / 40,2 % | 37,0 % / 36,8 % |
+| Más de 50 % | 62,8 % / **81,6 %** | 59,3 % / 58,4 % |
+
+- **Cómo se calculan:** los puntajes del modelo se reparten para que cada turno sume 100 %.
+  Se probó un ajuste extra con junio y julio y casi no mejoraba, así que no se usa.
+- **Dónde falla:** cuando está muy seguro de un pick se queda corto. Son pocos casos (402).
 
 ## ¿El draft predice quién gana?
 
@@ -103,6 +122,8 @@ Copiar `.env.example` como `.env`, completar la key propia de GRID y después:
 .venv\Scripts\python.exe src\modelo.py test
 .venv\Scripts\python.exe src\jugadores.py tabla
 .venv\Scripts\python.exe src\jugadores.py test
+.venv\Scripts\python.exe src\calibrar.py validar
+.venv\Scripts\python.exe src\calibrar.py test
 .venv\Scripts\python.exe src\ganador.py validar
 .venv\Scripts\python.exe src\ganador.py test
 .venv\Scripts\python.exe src\graficos.py
@@ -118,7 +139,7 @@ Requiere haber corrido los pasos anteriores.
 ```
 
 Cuando diga "Listo", abrir http://localhost:8765. La página muestra el top-5 en cada
-turno, recuerda los campeones usados en la serie y permite cambiar los titulares. Funciona
+turno con sus porcentajes, recuerda los campeones usados en la serie y permite cambiar los titulares. Funciona
 solo en la computadora donde se corre.
 
 ## Estructura
