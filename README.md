@@ -29,7 +29,8 @@ controles de calidad de los datos, validación temporal (entrenar con el pasado,
 futuro), chequeos de que no se use información del futuro y una página web para probarlo.
 
 Las pruebas que no dieron resultado, los límites y los problemas del camino están en
-**[Obstáculos y aprendizajes](docs/obstaculos.md)**.
+**[Obstáculos y aprendizajes](docs/obstaculos.md)**. Qué hace el modelo, con qué datos y dónde falla,
+en la **[Ficha del modelo](docs/ficha_modelo.md)**.
 
 ## Resultados
 
@@ -136,6 +137,7 @@ Copiar `.env.example` como `.env`, completar la key propia de GRID y después:
 .venv\Scripts\python.exe src\fichas.py comprobar
 .venv\Scripts\python.exe src\ligas.py tabla
 .venv\Scripts\python.exe src\repeticion.py tabla
+.venv\Scripts\python.exe src\repeticion.py fallas
 .venv\Scripts\python.exe src\ligas.py comprobar
 .venv\Scripts\python.exe src\parches.py tabla
 .venv\Scripts\python.exe src\parches.py validar
@@ -174,4 +176,4 @@ GitHub los corre solo en cada subida.
 - `data/processed/`: tablas listas para analizar
 - `graficos/`: gráficos generados y captura de la página
 - `tests/`: tests automáticos
-- `docs/`: obstáculos y aprendizajes
+- `docs/`: ficha del modelo, obstáculos y aprendizajes

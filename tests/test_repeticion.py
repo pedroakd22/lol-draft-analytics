@@ -5,7 +5,7 @@ import pytest
 
 from conftest import DIAS
 from features import COLUMNAS
-from repeticion import repetir
+from repeticion import dobles, repetir
 
 DESDE = pd.Timestamp("2026-01-01", tz="UTC") + pd.Timedelta(days=DIAS - 4)
 
@@ -62,6 +62,11 @@ def test_no_usa_partidos_posteriores(jugados):
     corte = DESDE + pd.Timedelta(days=1)
     recortado = correr(jugados[jugados["dia"] <= corte])
     assert recortado == correr(jugados)[:len(recortado)] and len(recortado) == 4
+
+
+def test_los_picks_dobles_son_los_del_reglamento(jugados):
+    """Turnos 8-9, 10-11 y 18-19: siempre los elige dos veces seguidas el mismo equipo."""
+    assert {tuple(i + 1 for i in dobles(g["turnos"])) for g in correr(jugados)} == {(8, 10, 18)}
 
 
 def test_sin_ganador_no_lo_inventa(jugados):

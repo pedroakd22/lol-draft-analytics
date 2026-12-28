@@ -1,6 +1,8 @@
 """Repite partidos ya jugados: qué esperaba el modelo en cada turno y qué salió.
 
-Uso: python src/repeticion.py tabla   arma data/processed/repeticion.json
+Uso:
+  python src/repeticion.py tabla    arma data/processed/repeticion.json
+  python src/repeticion.py fallas   mide en qué casos acierta menos (docs/ficha_modelo.md)
 
 Solo entran games desde agosto de 2026, porque el modelo se entrenó con los anteriores:
 en esos acertaría de más, como quien rinde un examen que ya vio. Y para cada game usa
@@ -88,7 +90,56 @@ def armar_tabla():
     print(f"{len(games)} games. Entre los 5: {(t.groupby('tipo')['cinco'].mean() * 100).round(1).to_dict()}")
 
 
+def dobles(turnos):
+    """Primer turno de cada par de picks seguidos de un mismo equipo."""
+    return [i for i in range(19) if turnos[i]["tipo"] == turnos[i + 1]["tipo"] == "pick"
+            and turnos[i]["lado"] == turnos[i + 1]["lado"]]
+
+
+def fallas():
+    """Top-5 según el turno, la seguridad del modelo y lo conocido que era el campeón."""
+    if not SALIDA.exists():
+        raise SystemExit("Faltan los partidos: corré antes src/repeticion.py tabla")
+    games = json.loads(SALIDA.read_text(encoding="utf-8"))
+    t = pd.DataFrame([{**x, "turno": i, "game": g["game"], "liga": g["torneo"].split(" - ")[0],
+                       "dia": pd.to_datetime(g["dia"], format="%d/%m/%Y", utc=True),
+                       "favorito": x["esperados"][0][1] * 100, "cinco": (x["lugar"] <= 5) * 100}
+                      for g in games for i, x in enumerate(g["turnos"], 1)])
+
+    def mostrar(titulo, datos, grupo):
+        r = datos.groupby(grupo, observed=True)["cinco"].agg(["mean", "size"]).round(1)
+        print(f"\n{titulo}\n{r.rename(columns={'mean': 'top-5', 'size': 'casos'}).to_string()}")
+
+    mostrar("Por turno", t, ["tipo", "turno"])
+    mostrar("Por liga", t, ["tipo", "liga"])
+    mostrar("Por game de la serie", t, ["tipo", "game"])
+    t["seguridad"] = pd.cut(t["favorito"], [0, 20, 30, 50, 100])
+    mostrar("Por la chance que le dio a su favorito", t, ["tipo", "seguridad"])
+
+    # Cuánto se conocía a cada campeón elegido, mirando solo días anteriores
+    df = cargar()
+    dias = {c: d.sort_values() for c, d in df[df["tipo"] == "pick"].groupby("campeon")["dia"]}
+    tabla = pd.read_parquet(TABLA).merge(df.drop_duplicates("game_id")[["game_id", "dia"]], on="game_id")
+    # Algunos jugadores cambian de nombre: se los sigue por su identificador
+    ids = {(d, j): i for d, j, i in zip(tabla["dia"], tabla["jugador"], tabla["jugador_id"])}
+    primera = tabla.groupby(["jugador_id", "campeon"])["dia"].min()
+    picks = t[t["tipo"] == "pick"].copy()
+    picks["usos"] = [dias[c].searchsorted(d) - dias[c].searchsorted(d - pd.Timedelta(days=30))
+                     for c, d in zip(picks["campeon"], picks["dia"])]
+    picks["usos"] = pd.cut(picks["usos"], [-1, 4, 19, 49, 9999], labels=["0 a 4", "5 a 19", "20 a 49", "50 o más"])
+    mostrar("Picks, según cuántas veces se había elegido en los 30 días anteriores", picks, "usos")
+    picks["estreno"] = [primera[ids[d, j], c] >= d for j, c, d in zip(picks["jugador"], picks["campeon"], picks["dia"])]
+    mostrar("Picks, según si es la primera vez del jugador con ese campeón desde 2024", picks, "estreno")
+
+    pares = [(g["turnos"][i], g["turnos"][i + 1]) for g in games for i in dobles(g["turnos"])]
+    primero, segundo, alguno = np.mean([
+        (a["lugar"] <= 5, b["lugar"] <= 5, bool({a["campeon"], b["campeon"]} & set(dict(a["esperados"]))))
+        for a, b in pares], axis=0) * 100
+    print(f"\nDos picks seguidos del mismo equipo ({len(pares)} pares): acierta el primero el {primero:.1f} % "
+          f"y el segundo el {segundo:.1f} %.\nEn el {alguno:.1f} %, alguno de los dos estaba en la lista del primero.")
+
+
 if __name__ == "__main__":
-    if sys.argv[1:] != ["tabla"]:
+    if sys.argv[1:] not in (["tabla"], ["fallas"]):
         raise SystemExit(__doc__)
-    armar_tabla()
+    {"tabla": armar_tabla, "fallas": fallas}[sys.argv[1]]()
