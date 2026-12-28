@@ -6,105 +6,200 @@
 <title>Predictor de drafts</title>
 <style>
 :root {
-  color-scheme: light dark;
-  --fondo: light-dark(#f6f6f4, #111213); --panel: light-dark(#fff, #1b1c1e);
-  --tinta: light-dark(#191919, #efefef); --gris: light-dark(#626262, #a3a3a3);
-  --linea: light-dark(#dedede, #35373a);
-  --azul: light-dark(#1b64be, #6aabf1); --rojo: light-dark(#c22f30, #f08384);
+  color-scheme: dark;
+  --fondo: #0a1014; --panel: #121b21; --alto: #1a262e; --linea: #26353f;
+  --tinta: #eaf0f2; --gris: #9aabb4;
+  --azul: #4da3ff; --rojo: #ff6b70; --oro: #e6bd6a;
+  --titulos: Bahnschrift, "Barlow Condensed", "Arial Narrow", "Segoe UI", sans-serif;
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--fondo); color: var(--tinta); font: 15px/1.4 "Segoe UI", system-ui, sans-serif; }
-main { max-width: 1120px; margin: auto; padding: 20px; }
-h1 { font-size: 20px; margin: 0; }
-h2 { font-size: 16px; margin: 0; }
-button, select, input { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--linea); border-radius: 6px; padding: 7px 10px; }
-button { cursor: pointer; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--fondo); color: var(--tinta); font: 15px/1.45 "Segoe UI", system-ui, sans-serif; }
+main { max-width: 1320px; margin: auto; padding: 16px 20px 32px; }
+h1, h2, h3, h4 { font-family: var(--titulos); font-stretch: condensed; margin: 0; }
+h1 { font-size: 22px; font-weight: 600; }
+h2 { font-size: 21px; font-weight: 600; }
+h3 { font-size: 16px; font-weight: 600; }
+button, select, input { font: inherit; color: inherit; background: var(--alto); border: 1px solid var(--linea); border-radius: 6px; padding: 7px 11px; }
+option, optgroup { background: var(--alto); color: var(--tinta); }
+button { cursor: pointer; transition: border-color .15s, background .15s; }
 button:hover:not(:disabled) { border-color: var(--gris); }
 button:disabled { opacity: .45; cursor: default; }
-:focus-visible { outline: 2px solid var(--azul); outline-offset: 1px; }
+:focus-visible { outline: 2px solid var(--oro); outline-offset: 2px; }
 .nota { color: var(--gris); font-size: 13px; }
-.ajustes { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; align-items: end; }
-.ajustes label { display: grid; gap: 4px; font-size: 13px; color: var(--gris); }
-.ajustes select { color: var(--tinta); font-size: 15px; max-width: 230px; }
-.ajustes .tilde { display: flex; align-items: center; gap: 6px; padding: 8px 0; }
-.tablero { display: grid; grid-template-columns: 220px minmax(0, 1fr) 220px; gap: 16px; align-items: start; }
-.panel { background: var(--panel); border: 1px solid var(--linea); border-radius: 8px; padding: 14px; }
-.blue h2 { color: var(--azul); } .red h2 { color: var(--rojo); }
-.panel h3 { font-size: 13px; font-weight: 600; color: var(--gris); margin: 14px 0 6px; }
-.turno { color: var(--gris); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.puesto { display: grid; grid-template-columns: 1fr auto; gap: 2px 6px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--linea); }
-.puesto .rol { font-size: 12px; font-weight: 600; color: var(--gris); }
-.puesto select { width: 100%; grid-column: 1 / -1; padding: 3px 4px; }
-.puesto .jugador { border-color: transparent; font-size: 13px; color: var(--gris); }
-.puesto .jugador:hover { border-color: var(--linea); }
-.puesto .campeon { font-size: 16px; font-weight: 600; }
-.puesto .vacio { grid-column: 1 / -1; padding: 4px 9px; border: 1px dashed var(--linea); border-radius: 6px; color: var(--gris); }
-.ban { display: grid; grid-template-columns: 1fr auto; min-height: 27px; padding: 3px 0; border-bottom: 1px solid var(--linea); }
-.ban b { font-weight: 400; text-decoration: line-through; text-decoration-color: var(--gris); }
-.blue.activo { border-color: var(--azul); } .red.activo { border-color: var(--rojo); }
-#top { display: grid; gap: 6px; margin: 12px 0 18px; padding: 0; list-style: none; }
-#top button { width: 100%; display: grid; grid-template-columns: 22px 170px 1fr 48px; gap: 4px 8px; align-items: center; text-align: left; padding: 10px; }
-#top b { font-size: 16px; } #top .roles { display: block; color: var(--gris); font-size: 12px; }
-#top .chance { text-align: right; font-variant-numeric: tabular-nums; }
-#top .porque { grid-column: 2 / -1; color: var(--gris); font-size: 13px; }
-#marcador { font-weight: 600; margin: 4px 0; } #marcador:empty { display: none; }
-#suma { margin: -8px 0 18px; } #suma:empty { display: none; }
-.cambio { display: inline-block; border: 1px solid var(--linea); border-radius: 4px; padding: 0 5px; margin-right: 6px; color: var(--tinta); font-size: 12px; }
-.barra { height: 8px; border-radius: 0 4px 4px 0; background: var(--gris); }
-.t-blue .barra { background: var(--azul); } .t-red .barra { background: var(--rojo); }
-#buscar { width: 100%; }
-#lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 6px; max-height: 250px; overflow: auto; margin-top: 8px; padding: 2px; }
-#lista button { padding: 5px 7px; font-size: 13px; text-align: left; overflow-wrap: anywhere; }
-.plan { min-height: 40px; }
-.plan div { margin-bottom: 10px; } .plan b { display: block; }
-.plan .tipo { color: var(--gris); font-size: 12px; }
-#lista h4 { grid-column: 1 / -1; margin: 6px 0 0; font-size: 12px; color: var(--gris); }
-.filtros { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.filtros button { padding: 4px 10px; font-size: 13px; }
-.filtros [aria-pressed=true] { background: var(--tinta); color: var(--panel); border-color: var(--tinta); }
+.panel { background: var(--panel); border-radius: 10px; padding: 16px; }
+.blue { --lado: var(--azul); } .red { --lado: var(--rojo); }
+
+/* Retrato de campeón: las iniciales quedan debajo por si la imagen no carga */
+.cara { position: relative; display: grid; place-items: center; flex: none; width: 52px; aspect-ratio: 1; overflow: hidden; border-radius: 6px; background: var(--alto); color: var(--gris); font: 600 15px var(--titulos); }
+.cara img { position: absolute; inset: 0; width: 100%; height: 100%; transform: scale(1.12); }
+.arte { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 10%; }
+
+/* Barra de arriba */
+.barra-alta { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+.barra-alta details { position: relative; }
+.barra-alta summary { cursor: pointer; list-style: none; padding: 6px 12px; border: 1px solid var(--linea); border-radius: 6px; }
+.barra-alta summary:hover { border-color: var(--gris); }
+.ajustes { position: absolute; z-index: 5; right: 0; top: calc(100% + 8px); width: min(340px, calc(100vw - 40px)); display: grid; gap: 14px; background: var(--alto); border: 1px solid var(--linea); border-radius: 10px; padding: 16px; box-shadow: 0 16px 40px #0009; }
+.ajustes label { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 8px; }
+.ajustes .tilde { grid-template-columns: auto 1fr; } .ajustes input { accent-color: var(--oro); }
+.ajustes select, .ajustes button { background: var(--panel); }
+
+/* Marcador */
+.marcador { display: grid; grid-template-columns: 1fr minmax(260px, auto) 1fr; gap: 14px 24px; align-items: center; }
+.equipo { display: grid; gap: 10px; justify-items: start; min-width: 0; }
+.equipo.red { justify-items: end; }
+.equipo select { field-sizing: content; max-width: 100%; border-color: transparent; background: none; padding: 0 4px; font: 600 28px/1.2 var(--titulos); font-stretch: condensed; color: var(--lado); text-overflow: ellipsis; }
+.equipo select:hover:not(:disabled) { border-color: var(--linea); }
+.equipo select:disabled { opacity: 1; appearance: none; }
+.bans { display: flex; gap: 6px; }
+.ban { display: grid; gap: 3px; justify-items: center; }
+.ban .cara { width: 44px; }
+.ban .cara.lleno::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top right, transparent 47%, var(--tinta) 47% 52%, transparent 52%); opacity: .75; }
+.ban img { filter: grayscale(.85) brightness(.75); }
+.ban.ahora .cara, .puesto.ahora { box-shadow: 0 0 0 2px var(--lado); }
+.lugar { min-height: 17px; font-size: 12px; line-height: 17px; color: var(--gris); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lugar.acierto { color: var(--oro); font-weight: 600; }
+.momento { text-align: center; }
+#turno { font-size: 24px; text-wrap: balance; }
+#marcador { color: var(--gris); margin-top: 2px; }
+#marcador b { color: var(--oro); font: 600 24px var(--titulos); }
+#linea { grid-column: 1 / -1; display: flex; align-items: end; gap: 3px; height: 18px; }
+#linea span { flex: 1; height: 10px; border-radius: 2px; background: color-mix(in srgb, var(--lado) 16%, var(--alto)); }
+#linea .pick { height: 18px; } #linea .corte { margin-left: 10px; }
+#linea .fallo { background: color-mix(in srgb, var(--lado) 45%, var(--alto)); }
+#linea .acierto { background: var(--lado); }
+#linea .ahora { background: var(--tinta); animation: latir 1.6s ease-in-out infinite; }
+@keyframes latir { 50% { opacity: .45; } }
+
+/* Picks */
+.tablero { display: grid; grid-template-columns: 280px minmax(0, 1fr) 280px; gap: 16px; align-items: start; margin-top: 16px; }
+.lateral h2 { display: none; color: var(--lado); margin-bottom: 8px; }
+.puestos { display: grid; gap: 8px; }
+.puesto { position: relative; height: 92px; overflow: hidden; border-radius: 8px; background: var(--panel); display: grid; align-content: space-between; padding: 8px 10px; border-left: 4px solid color-mix(in srgb, var(--lado) 35%, var(--panel)); }
+.puesto.lleno { border-left-color: var(--lado); }
+.red .puesto { border-left: 0; border-right: 4px solid color-mix(in srgb, var(--lado) 35%, var(--panel)); }
+.red .puesto.lleno { border-right-color: var(--lado); }
+.puesto::before { content: ""; position: absolute; inset: 0; z-index: 1; }
+.puesto.lleno::before { background: linear-gradient(90deg, #0a1014f0 5%, #0a1014a8 50%, #0a101440); }
+.puesto.nuevo .arte { animation: entrar .45s ease-out; }
+@keyframes entrar { from { opacity: 0; transform: scale(1.08); } }
+.fila { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 6px; min-width: 0; }
+.rol { font-size: 13px; color: var(--gris); }
+.lleno .rol, .lleno .lugar:not(.acierto) { color: #cfd9de; }
+.puesto select { field-sizing: content; min-width: 0; max-width: 100%; border-color: transparent; background-color: transparent; padding: 0 2px; appearance: none; cursor: pointer; text-overflow: ellipsis; }
+.puesto select:hover { background-color: var(--alto); }
+.puesto .campeon { font: 600 21px/1.25 var(--titulos); font-stretch: condensed; }
+.puesto .jugador { font-size: 13px; color: var(--tinta); text-align: right; flex: 0 1 auto; }
+.vacio { white-space: nowrap; color: var(--gris); font-size: 14px; padding: 0 2px; }
+.lateral h3 { margin: 18px 0 8px; }
+.plan div { margin-bottom: 12px; } .plan b { display: block; }
+.plan .tipo { color: var(--lado); font-size: 13px; }
+
+/* Predicción */
+#centro { display: grid; gap: 14px; }
+#top { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; transition: opacity .15s; }
+#top.cargando { opacity: .45; } #top:empty { display: none; }
+#top button { position: relative; overflow: hidden; width: 100%; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 2px 14px; align-items: center; text-align: left; padding: 10px 14px 13px 10px; border-color: transparent; border-radius: 8px; }
+#top button:hover { border-color: var(--lado); }
+#top button > * { position: relative; }
+#top .cara { width: 56px; }
+#top b { font: 600 20px/1.2 var(--titulos); font-stretch: condensed; margin-right: 8px; }
+#top .roles { color: var(--gris); font-size: 13px; }
+#top .chance { font: 600 26px var(--titulos); font-variant-numeric: tabular-nums; }
+#top .porque { display: block; color: var(--gris); font-size: 13px; }
+#top button > .barra { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--lado); }
+#top .primero button { grid-template-columns: 76px minmax(0, 1fr) auto; min-height: 118px; }
+#top .primero .cara { width: 76px; }
+#top .primero b { font-size: 30px; } #top .primero .chance { font-size: 42px; }
+#top button > .arte { position: absolute; opacity: .55; }
+#top .primero button::before { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, #121b21f5 25%, #121b21b8 62%, #121b2159); }
+#top .primero button > :not(.arte) { z-index: 2; } #top .primero .porque, #top .primero .roles { color: #cfd9de; }
+.cambio { display: inline-block; border: 1px solid currentColor; border-radius: 4px; padding: 0 6px; margin-right: 6px; font-size: 12px; color: var(--tinta); }
+.cambio.mejora, h3.mejora { color: #7ed6a5; } .cambio.empeora, h3.empeora { color: #ffa07a; }
+#suma:empty, #ayuda:empty, #error:empty, #marcador:empty, #series:empty { display: none; }
+#buscar { width: 100%; padding: 10px 12px; }
+.filtros { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.filtros button { padding: 4px 12px; font-size: 14px; }
+.filtros [aria-pressed=true] { background: var(--tinta); color: var(--fondo); border-color: var(--tinta); }
+#lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 8px 4px; max-height: 380px; overflow: auto; padding: 4px; scrollbar-color: var(--linea) transparent; }
+#lista button { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 4px 2px; border-color: transparent; background: none; font-size: 12px; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+#lista button:hover { background: var(--alto); }
+#lista h4 { grid-column: 1 / -1; font-size: 15px; font-weight: 600; margin-top: 8px; color: var(--gris); }
+.acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+#error { color: var(--rojo); }
+#series .bans { flex-wrap: wrap; gap: 4px; margin-top: 6px; } #series .cara { width: 30px; font-size: 11px; } 
+
+/* Abajo */
 .abajo { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; align-items: start; }
-.abajo h3 { margin-top: 12px; } .abajo .nota { margin-top: 6px; }
+.abajo h3 { margin: 16px 0 8px; } .abajo p { margin: 10px 0 0; max-width: 68ch; }
 table { border-collapse: collapse; width: 100%; margin-top: 10px; font-variant-numeric: tabular-nums; }
-th, td { text-align: right; padding: 5px 6px; border-bottom: 1px solid var(--linea); }
+th, td { text-align: right; padding: 7px 6px; border-bottom: 1px solid var(--linea); }
 th:first-child { text-align: left; } th { font-size: 13px; color: var(--gris); font-weight: 600; }
 td small { color: var(--gris); }
 .titulo-parche { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.cambios { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: start; }
-.cambios details { border: 1px solid var(--linea); border-radius: 6px; padding: 2px 8px; font-size: 13px; }
-.cambios details[open] { width: 100%; } .cambios summary { cursor: pointer; }
-.cambios ul { margin: 4px 0 6px; padding-left: 18px; color: var(--gris); }
-.acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-#error { color: var(--rojo); } #error:empty { display: none; }
-#series { margin-top: 10px; }
+.cambios { display: flex; flex-wrap: wrap; gap: 6px; align-items: start; }
+.cambios details { background: var(--alto); border-radius: 6px; font-size: 13px; }
+.cambios details[open] { width: 100%; }
+.cambios summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-radius: 6px; }
+.cambios summary:hover { background: var(--linea); } .cambios .cara { width: 28px; border-radius: 4px; font-size: 11px; }
+.cambios ul { margin: 4px 0 8px; padding: 0 12px 0 28px; color: var(--gris); }
+footer { margin-top: 20px; } footer p { max-width: 90ch; margin: 0 0 6px; }
+
+@media (max-width: 1080px) { .tablero { grid-template-columns: 230px minmax(0, 1fr) 230px; } }
 @media (max-width: 860px) {
-  .tablero { grid-template-columns: 1fr 1fr; }
+  main { padding: 12px 12px 24px; }
+  .marcador { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .momento { grid-column: 1 / -1; order: 1; } #linea { order: 2; }
+  .equipo select { font-size: 21px; }
+  .bans { gap: 4px; } .ban .cara { width: clamp(28px, 7.6vw, 44px); }
+  .tablero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .lateral h2 { display: block; }
   #centro { grid-column: 1 / -1; order: -1; }
-  .abajo { grid-template-columns: 1fr; }
-  #top button { grid-template-columns: 22px 120px 1fr 44px; }
+  .abajo { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 }
+@media (max-width: 480px) {
+  .panel { padding: 12px; }
+  .puesto { padding: 6px 8px; } .puesto .campeon { font-size: 18px; }
+  td small { display: block; }
+  #top button { gap: 2px 10px; } #top .primero button { grid-template-columns: 56px minmax(0, 1fr) auto; }
+  #top .primero .cara { width: 56px; } #top .primero b { font-size: 24px; } #top .primero .chance { font-size: 32px; }
+}
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
 <main>
-  <h1>Predictor de drafts</h1>
-  <div class="nota" id="datos">Cargando…</div>
+  <header class="barra-alta">
+    <h1>Predictor de drafts</h1>
+    <details id="opciones">
+      <summary>Ajustes del draft</summary>
+      <div class="ajustes">
+        <label>Abre el draft
+          <select id="abre"><option value="blue">Azul</option><option value="red">Rojo</option></select></label>
+        <label>Torneo <select id="liga"></select></label>
+        <label class="tilde" title="Los campeones ya jugados en la serie no se pueden volver a elegir">
+          <input type="checkbox" id="fearless" checked> No repetir en la serie (fearless)</label>
+        <button id="cambiar">Cambiar lados</button>
+        <span class="nota">Se eligen antes de cargar el primer ban.</span>
+      </div>
+    </details>
+  </header>
 
-  <div class="ajustes">
-    <label>Lado azul <select id="azul"></select></label>
-    <label>Lado rojo <select id="rojo"></select></label>
-    <label>Abre el draft
-      <select id="abre"><option value="blue">Azul</option><option value="red">Rojo</option></select></label>
-    <label>Torneo <select id="liga"></select></label>
-    <label class="tilde" title="Los campeones ya jugados en la serie no se pueden volver a elegir">
-      <input type="checkbox" id="fearless" checked> No repetir en la serie (fearless)</label>
-    <button id="cambiar">Cambiar lados</button>
-  </div>
+  <section class="panel marcador" aria-label="Marcador del draft">
+    <div class="equipo blue"><select id="azul" aria-label="Equipo del lado azul"></select><div class="bans" id="bans-blue"></div></div>
+    <div class="momento">
+      <h2 id="turno" aria-live="polite">Cargando…</h2>
+      <div id="marcador" aria-live="polite"></div>
+    </div>
+    <div class="equipo red"><select id="rojo" aria-label="Equipo del lado rojo"></select><div class="bans" id="bans-red"></div></div>
+    <div id="linea" role="img" title="Los 20 turnos. Color pleno: el modelo lo tenía entre sus 5 primeros"></div>
+  </section>
 
   <div class="tablero">
-    <section class="panel blue" id="panel-blue"><h2 id="nombre-blue"></h2><div id="puestos-blue"></div><h3>Plan del draft</h3><div class="plan" id="plan-blue"></div><h3>Bans</h3><div id="bans-blue"></div></section>
+    <section class="lateral blue"><h2 id="nombre-blue"></h2><div class="puestos" id="puestos-blue"></div>
+      <h3>Plan del draft</h3><div class="plan" id="plan-blue"></div></section>
     <section class="panel" id="centro">
-      <h2 id="turno" aria-live="polite"></h2>
-      <div id="marcador" aria-live="polite"></div>
       <div class="nota" id="ayuda"></div>
       <div id="error" role="alert"></div>
       <ol id="top"></ol>
@@ -121,7 +216,8 @@ td small { color: var(--gris); }
       </div>
       <div class="nota" id="series"></div>
     </section>
-    <section class="panel red" id="panel-red"><h2 id="nombre-red"></h2><div id="puestos-red"></div><h3>Plan del draft</h3><div class="plan" id="plan-red"></div><h3>Bans</h3><div id="bans-red"></div></section>
+    <section class="lateral red"><h2 id="nombre-red"></h2><div class="puestos" id="puestos-red"></div>
+      <h3>Plan del draft</h3><div class="plan" id="plan-red"></div></section>
   </div>
 
   <div class="abajo">
@@ -129,6 +225,11 @@ td small { color: var(--gris); }
     <section class="panel"><div class="titulo-parche"><h2>Cambios del parche</h2>
       <select id="parche" aria-label="Parche"></select></div><div id="cambios"></div></section>
   </div>
+
+  <footer class="nota">
+    <p id="datos"></p>
+    <p>Imágenes de campeones: Riot Games (Data Dragon). Proyecto independiente, sin afiliación con Riot Games ni respaldo suyo.</p>
+  </footer>
 </main>
 
 <script>
@@ -154,7 +255,41 @@ const ladoDe = (turno, abre = $("abre").value) =>
   info.orden_equipos[turno] === 1 ? abre : (abre === "blue" ? "red" : "blue");
 // Menos de 1 % no se redondea a cero: raro no es imposible
 const pct = p => p < 0.01 ? "<1 %" : Math.round(100 * p) + " %";
+const lugarDe = i => estado.lugares[i] ? `${estado.lugares[i]}.º` : "";
 const simple = t => t.normalize("NFD").replace(/[^a-zA-Z]/g, "").toLowerCase();
+
+// Retratos: vienen del sitio público de imágenes de Riot. Sin internet se ven las iniciales.
+const RIOT = "https://ddragon.leagueoflegends.com/";
+const retratos = { version: "", ids: {} };
+async function buscarRetratos() {
+  const traer = async ruta => (await fetch(RIOT + ruta, { signal: AbortSignal.timeout(4000) })).json();
+  try {
+    const [version] = await traer("api/versions.json");
+    const { data } = await traer(`cdn/${version}/data/en_US/champion.json`);
+    for (const c of Object.values(data)) retratos.ids[simple(c.name)] = retratos.ids[simple(c.id)] = c.id;
+    retratos.version = version;
+  } catch {}
+}
+function imagen(ruta, clase, lejos) {
+  const i = crear("img", null, clase);
+  i.alt = "";
+  if (lejos) i.loading = "lazy";  // en las listas largas, recién cuando están por verse
+  i.onerror = () => i.remove();
+  i.src = RIOT + "cdn/" + ruta;
+  return i;
+}
+function cara(c, lejos) {
+  const e = crear("span", c ? c.slice(0, 2) : "", "cara" + (c ? " lleno" : "")), id = c && retratos.ids[simple(c)];
+  e.setAttribute("aria-hidden", "true");
+  if (id) e.append(imagen(`${retratos.version}/img/champion/${id}.png`, "", lejos));
+  return e;
+}
+// Ilustración grande, para el fondo de las tarjetas
+function arte(c) {
+  const id = retratos.ids[simple(c)];
+  // Riot guarda las ilustraciones de Fiddlesticks con otra mayúscula
+  return id ? [imagen(`img/champion/centered/${id === "Fiddlesticks" ? "FiddleSticks" : id}_0.jpg`, "arte")] : [];
+}
 
 function borrador() {
   return { azul: $("azul").value, rojo: $("rojo").value, abre: $("abre").value,
@@ -164,17 +299,41 @@ function borrador() {
 }
 
 const equipoDe = lado => $(lado === "blue" ? "azul" : "rojo").value;
-// "turno 7 · 2.º": cuándo salió y en qué lugar lo tenía el modelo
-const marca = i => `turno ${i + 1}` + (estado.lugares[i] ? ` · ${estado.lugares[i]}.º` : "");
+
+// En qué lugar tenía el modelo a ese campeón cuando salió. En dorado si estaba entre los 5.
+function ponerLugar(e, i) {
+  const l = estado.lugares[i];
+  e.textContent = lugarDe(i);
+  e.classList.toggle("acierto", l <= 5);
+  e.title = l ? `Salió en el turno ${i + 1}. El modelo lo tenía ${l}.º` : "";
+}
 
 function dibujarBans(lado) {
+  const n = estado.campeones.length;
   $("nombre-" + lado).textContent = nombre(equipoDe(lado));
-  $("panel-" + lado).classList.toggle("activo", estado.campeones.length < 20 && ladoDe(estado.campeones.length) === lado);
   $("bans-" + lado).replaceChildren(...info.orden_tipos.flatMap((t, i) => {
     if (t !== "ban" || ladoDe(i) !== lado) return [];
-    const fila = crear("div", null, "ban");
-    fila.append(crear("b", estado.campeones[i] || ""), crear("span", marca(i), "turno"));
-    return [fila];
+    const c = estado.campeones[i], caja = crear("div", null, "ban" + (i === n ? " ahora" : "")), lugar = crear("span", null, "lugar");
+    ponerLugar(lugar, i);
+    caja.append(cara(c), lugar);
+    caja.title = c ? `${c}, baneado en el turno ${i + 1}` + (lugarDe(i) && `. El modelo lo tenía ${lugarDe(i)}`) : `Ban del turno ${i + 1}`;
+    caja.setAttribute("role", "img");
+    caja.setAttribute("aria-label", caja.title);
+    return [caja];
+  }));
+}
+
+// Los 20 turnos en orden: color del equipo, más fuerte si el modelo lo tenía entre los 5
+function dibujarLinea() {
+  const n = estado.campeones.length, tipos = info.orden_tipos;
+  $("linea").setAttribute("aria-label", `Van ${n} de 20 turnos`);
+  $("linea").replaceChildren(...tipos.map((t, i) => {
+    const s = crear("span", null, `${t} ${ladoDe(i)}`);
+    if (i && tipos[i - 1] !== t) s.classList.add("corte");
+    if (i === n) s.classList.add("ahora");
+    if (i < n) s.classList.add(estado.lugares[i] <= 5 ? "acierto" : "fallo");
+    s.title = `Turno ${i + 1}, ${t}` + (i < n ? `: ${estado.campeones[i]} (${lugarDe(i)})` : "");
+    return s;
   }));
 }
 
@@ -201,15 +360,25 @@ function dibujarPuestos(lado, puestos) {
     caja.dataset.equipo = equipo;
     caja.replaceChildren(...info.roles.map((rol, i) => {
       const fila = crear("div", null, "puesto");
-      fila.append(crear("span", NOMBRES[rol], "rol"), crear("span", "", "turno"), elegirJugador(equipo, i), crear("div", "Sin elegir", "vacio"));
+      const arriba = crear("div", null, "fila"), abajo = crear("div", null, "fila");
+      arriba.append(crear("span", NOMBRES[rol], "rol"), crear("span", "", "lugar"));
+      abajo.append(crear("span", "Sin elegir", "vacio"), elegirJugador(equipo, i));
+      fila.append(arriba, abajo);
       return fila;
     }));
   }
   const picks = Object.values(puestos);
   info.roles.forEach((rol, i) => {
     const fila = caja.children[i], c = puestos[rol];
-    fila.children[1].textContent = c ? marca(estado.campeones.indexOf(c)) : "";
-    let celda = crear("div", "Sin elegir", "vacio");
+    ponerLugar(fila.querySelector(".lugar"), estado.campeones.indexOf(c));
+    if (fila.dataset.campeon !== (c ?? "")) {  // la ilustración solo cambia si cambió el campeón
+      fila.dataset.campeon = c ?? "";
+      fila.classList.toggle("lleno", !!c);
+      fila.classList.toggle("nuevo", !!c);
+      fila.querySelector(".arte")?.remove();
+      if (c) fila.prepend(...arte(c));
+    }
+    let celda = crear("span", "Sin elegir", "vacio");
     if (c) {
       celda = crear("select", null, "campeon");
       celda.setAttribute("aria-label", `Campeón de ${NOMBRES[rol]} de ${nombre(equipo)}`);
@@ -223,7 +392,7 @@ function dibujarPuestos(lado, puestos) {
         dibujarPlan(pedido);
       };
     }
-    fila.lastChild.replaceWith(celda);
+    fila.lastChild.firstChild.replaceWith(celda);
   });
 }
 
@@ -250,7 +419,7 @@ async function dibujarPlan(mio) {
 
 function dibujarAcierto() {
   const n = estado.lugares.length, cinco = estado.lugares.filter(l => l <= 5).length;
-  $("marcador").textContent = n ? `Acierto en este draft: ${Math.round(100 * cinco / n)} % entre los 5 (${cinco} de ${n})` : "";
+  $("marcador").replaceChildren(...(n ? [crear("b", Math.round(100 * cinco / n) + " %"), ` de acierto: ${cinco} de ${n} entre los 5`] : []));
   if (!n && !estado.lugaresPrevios.length) {
     $("acierto").replaceChildren(crear("p", "Cargá lo que va saliendo y acá se cuenta cuántas veces el modelo lo tenía entre sus primeras opciones.", "nota"));
     return;
@@ -274,7 +443,7 @@ function dibujarAcierto() {
     const serie = [...estado.lugaresPrevios.flat(), ...estado.lugares], si = serie.filter(l => l <= 5).length;
     partes.push(crear("p", `Toda la serie: ${Math.round(100 * si / serie.length)} % entre los 5 (${si} de ${serie.length}).`));
   }
-  partes.push(crear("p", "Al lado de cada campeón, “2.º” quiere decir que el modelo lo tenía segundo cuando salió.", "nota"));
+  partes.push(crear("p", "En cada campeón, “2.º” quiere decir que el modelo lo tenía segundo cuando salió. En dorado, los que estaban entre los 5.", "nota"));
   partes.push(crear("p", `Para comparar: en los 776 games de prueba estuvo entre los 5 el 60 % de los picks y el 62 % de los bans. Un solo draft puede dar muy distinto. Si cargás un partido anterior al ${info.hasta}, el modelo ya lo conoce y va a acertar de más.`, "nota"));
   $("acierto").replaceChildren(...partes);
 }
@@ -302,10 +471,12 @@ function dibujarParche() {
     caja.append(...hay.map(([c, p]) => {
       const d = crear("details"), ul = crear("ul");
       ul.append(...(c.detalle || "Sin valores numéricos en las notas").split("\n").map(l => crear("li", l.replace(" | ", ": "))));
-      d.append(crear("summary", activos.length > 1 ? `${c.campeon} ${p}` : c.campeon), ul);
+      const s = crear("summary");
+      s.append(cara(c.campeon, true), activos.length > 1 ? `${c.campeon} ${p}` : c.campeon);
+      d.append(s, ul);
       return d;
     }));
-    partes.push(crear("h3", `${signo} ${titulo} (${hay.length})`), caja);
+    partes.push(crear("h3", `${signo} ${titulo} (${hay.length})`, cambio), caja);
   }
   partes.push(crear("p", "Fuente: notas oficiales de Riot. Si es mejora o no se deduce de los números. El modelo no usa estos cambios.", "nota"));
   $("cambios").replaceChildren(...partes);
@@ -314,20 +485,18 @@ function dibujarParche() {
 function dibujarTop() {
   const activos = parchesActivos();
   $("top").replaceChildren(...ranking.slice(0, 5).map((r, i) => {
-    const li = crear("li"), b = crear("button"), pista = crear("div"), barra = crear("div", null, "barra");
+    const li = crear("li", null, i ? "" : "primero"), b = crear("button"), barra = crear("span", null, "barra");
     barra.style.width = Math.max(2, 100 * r.chance / ranking[0].chance) + "%";
-    pista.append(barra);
-    const quien = crear("span");
+    const quien = crear("span"), porque = crear("span", null, "porque");
     quien.append(crear("b", r.campeon), crear("span", info.puestos[r.campeon].map(p => NOMBRES[p]).join(" / "), "roles"));
-    b.append(crear("span", i + 1), quien, pista, crear("span", pct(r.chance), "chance"));
-    const porque = crear("span", null, "porque");
     for (const p of activos) for (const c of p.cambios) if (c.campeon === r.campeon)
-      porque.append(crear("span", `${CAMBIOS[c.cambio][0]} ${{ mejora: "mejorado", empeora: "empeorado", ajuste: "ajustado" }[c.cambio]} en ${p.nombre}`, "cambio"));
+      porque.append(crear("span", `${CAMBIOS[c.cambio][0]} ${{ mejora: "mejorado", empeora: "empeorado", ajuste: "ajustado" }[c.cambio]} en ${p.nombre}`, "cambio " + c.cambio));
     if (r.razones.length) {
       const t = r.razones.map(x => x.texto).join(" · ");
       porque.append(t[0].toUpperCase() + t.slice(1));
     }
-    if (porque.hasChildNodes()) b.append(porque);
+    if (porque.hasChildNodes()) quien.append(porque);
+    b.append(...(i ? [] : arte(r.campeon)), cara(r.campeon), quien, crear("span", pct(r.chance), "chance"), barra);
     b.onclick = () => elegir(r.campeon);
     li.append(b);
     return li;
@@ -338,7 +507,8 @@ function dibujarLista() {
   const q = simple($("buscar").value);
   const hay = ranking.map(r => r.campeon).filter(c => simple(c).includes(q) && (!filtro || info.puestos[c].includes(filtro))).sort();
   const boton = c => {
-    const b = crear("button", c);
+    const b = crear("button");
+    b.append(cara(c, true), c);
     b.onclick = () => elegir(c);
     return b;
   };
@@ -358,6 +528,7 @@ function dibujarLista() {
 async function actualizar() {
   const n = estado.campeones.length, completo = n === 20, mio = ++pedido;
   for (const lado of ["blue", "red"]) dibujarBans(lado);
+  dibujarLinea();
   dibujarAcierto();
   dibujarPlan(mio);
   $("deshacer").disabled = !n;
@@ -365,13 +536,24 @@ async function actualizar() {
   // Con un draft empezado, cambiar equipos o quién abre mezclaría los turnos
   for (const id of ["abre", "cambiar"]) $(id).disabled = n > 0;
   for (const id of ["azul", "rojo", "liga", "fearless"]) $(id).disabled = n > 0 || estado.previos.length > 0;
-  $("series").textContent = estado.previos.length
-    ? `Game ${estado.previos.length + 1} de la serie. Ya se jugaron ${estado.previos.length * 10} campeones.` : "";
+  $("series").replaceChildren();
+  if (estado.previos.length) {
+    const jugados = crear("div", null, "bans");
+    jugados.append(...estado.previos.flatMap(g => g.campeones.filter((_, i) => info.orden_tipos[i] === "pick")).map(c => {
+      const e = cara(c);
+      e.title = c;
+      return e;
+    }));
+    $("series").append(`Game ${estado.previos.length + 1} de la serie. Ya se jugaron ${estado.previos.length * 10} campeones:`, jugados);
+  }
   $("error").textContent = "";
   $("elegir").hidden = completo;
   ranking = [];
-  $("top").replaceChildren(); $("suma").textContent = ""; $("lista").replaceChildren();
+  // Mientras llega la predicción nueva queda la anterior apagada: así la página no salta
+  const vaciar = () => { $("top").replaceChildren(); $("suma").textContent = ""; $("lista").replaceChildren(); };
+  $("top").classList.add("cargando");
   if (completo) {
+    vaciar();
     $("turno").textContent = "Draft completo";
     $("ayuda").textContent = "Podés seguir con el próximo game de la serie o empezar de cero.";
     return;
@@ -379,7 +561,6 @@ async function actualizar() {
   const lado = ladoDe(n), tipo = info.orden_tipos[n];
   $("turno").textContent = `Turno ${n + 1}: ${tipo} de ${nombre($(lado === "blue" ? "azul" : "rojo").value)}`;
   $("ayuda").textContent = "Lo más probable según el modelo, y qué lo favorece frente a otros candidatos fuertes. Tocá el campeón que salió.";
-  $("top").className = "t-" + lado;
 
   let datos;
   try {
@@ -389,11 +570,13 @@ async function actualizar() {
     if (!r.ok) throw new Error(datos.error);
   } catch (e) {
     if (mio !== pedido) return;
+    vaciar();
     $("error").textContent = e instanceof TypeError
       ? "No hay conexión con el programa. Fijate que siga abierto." : e.message;
     return;
   }
   ranking = datos.ranking;
+  $("top").className = lado;
   dibujarTop();
   const cinco = ranking.slice(0, 5).reduce((s, r) => s + r.chance, 0);
   $("suma").textContent = `Entre los 5 suman ${pct(cinco)}. El resto se reparte entre los otros ${ranking.length - 5}.`;
@@ -420,7 +603,7 @@ function cambiarLados() {
 }
 
 async function iniciar() {
-  info = await (await fetch("/api/inicio")).json();
+  [info] = await Promise.all([fetch("/api/inicio").then(r => r.json()), buscarRetratos()]);
   for (const e of info.equipos) estado.titulares[e.id] = [...e.titulares];
   for (const id of ["azul", "rojo"]) {
     const grupos = Map.groupBy(info.equipos, e => e.liga);
@@ -439,6 +622,7 @@ async function iniciar() {
   for (const id of ["azul", "rojo"]) $(id).onchange = () => { proponerTorneo(); actualizar(); };
   for (const id of ["abre", "liga", "fearless"]) $(id).onchange = actualizar;
   $("cambiar").onclick = cambiarLados;
+  document.addEventListener("click", e => { if (!$("opciones").contains(e.target)) $("opciones").open = false; });
   $("buscar").oninput = dibujarLista;
   $("buscar").onkeydown = e => {
     if (e.key === "Enter" && $("buscar").value) $("lista").firstChild?.click();
@@ -470,7 +654,7 @@ async function iniciar() {
   dibujarParche();
   actualizar();
 }
-iniciar().catch(() => { $("datos").textContent = "No se pudo cargar. Fijate que el programa siga abierto y recargá la página."; });
+iniciar().catch(() => { $("turno").textContent = "No se pudo cargar. Fijate que el programa siga abierto y recargá la página."; });
 </script>
 </body>
 </html>

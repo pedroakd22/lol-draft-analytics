@@ -148,7 +148,8 @@ Muy poco. `src/ganador.py` compara capas de información, con el draft ya termin
 Proyecto personal y académico, **estrictamente no comercial**, y **sin ninguna
 relación con apuestas**. Los datos descargados y los modelos entrenados
 no se publican en este repositorio. Proyecto independiente, sin afiliación con Riot Games
-ni con GRID.
+ni con GRID, ni respaldo de ninguno de los dos. Las imágenes de campeones son de Riot Games
+(Data Dragon).
 
 ## Stack
 
@@ -199,6 +200,7 @@ turno con sus porcentajes y razones, describe el plan de cada draft, recuerda lo
 usados en la serie y permite cambiar los titulares. Ordena los picks por posición y, a medida
 que se carga el draft, cuenta el acierto del modelo. Con partidos que el modelo ya conoce, ese
 acierto sale más alto que el real. Funciona solo en la computadora donde se corre.
+Los retratos se cargan del sitio de imágenes de Riot: sin internet, se ven las iniciales.
 
 ## Estructura
 
