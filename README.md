@@ -74,6 +74,10 @@ Medido en 776 games desde agosto de 2026, posteriores a todo el entrenamiento:
   comparado con su liga. Son consultas SQL (`sql/`) sobre los partidos del año, sin el modelo.
   Los bans que llamaban la atención en la primera mitad de 2026 siguieron pasando 1,7 veces
   más de lo esperable en la segunda.
+- **LCK, LPL y LEC frente a frente.** En 2026 la LPL eligió antes el top (en el 50 % de los drafts
+  estaba entre los 3 primeros picks; LCK 43 %, LEC 39 %) y la LEC fue la liga más variada. Las
+  diferencias de campeones son más bien modas: de una mitad del año a la otra bajan de 20
+  puntos a 4 (`src/ligas.py`).
 - **Cambios de cada parche.** Se leen de las notas oficiales de Riot (`src/parches.py`) y se
   muestran como contexto: el modelo no los usa.
 - **Acierto en vivo.** Cuenta cuántas veces acierta mientras se carga un draft. Con partidos que
@@ -123,6 +127,8 @@ Copiar `.env.example` como `.env`, completar la key propia de GRID y después:
 .venv\Scripts\python.exe src\plan.py
 .venv\Scripts\python.exe src\fichas.py tabla
 .venv\Scripts\python.exe src\fichas.py comprobar
+.venv\Scripts\python.exe src\ligas.py tabla
+.venv\Scripts\python.exe src\ligas.py comprobar
 .venv\Scripts\python.exe src\parches.py tabla
 .venv\Scripts\python.exe src\parches.py validar
 .venv\Scripts\python.exe src\parches.py temporada
@@ -155,7 +161,7 @@ GitHub los corre solo en cada subida.
 ## Estructura
 
 - `src/`: código (cliente de la API, exploración, parseo y modelos)
-- `sql/`: consultas de la ficha de cada equipo
+- `sql/`: consultas de las fichas y de la comparación de ligas
 - `data/raw/`: respuestas crudas de la API
 - `data/processed/`: tablas listas para analizar
 - `graficos/`: gráficos generados y captura de la página

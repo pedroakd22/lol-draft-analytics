@@ -163,6 +163,10 @@ td small { color: var(--gris); }
 .caso .par { display: flex; gap: 3px; }
 .habituales { display: flex; gap: 8px; } .habituales span:last-child { font-size: 12px; color: var(--gris); text-align: center; }
 .habituales .uso { display: grid; justify-items: center; }
+#comparacion { margin-top: 16px; } #comparacion > h3 { margin-top: 20px; } #comparacion td { white-space: nowrap; } #comparacion > .nota { max-width: 90ch; }
+.ligas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 14px; }
+.ligas h3 { font-size: 20px; } .ligas h4 { font-size: 15px; font-weight: 600; margin: 12px 0 8px; }
+#comparacion tr.claro td, #comparacion tr.claro th { font-weight: 700; color: var(--tinta); }
 footer { margin-top: 20px; } footer p { max-width: 90ch; margin: 0 0 6px; }
 
 @media (max-width: 1080px) { .tablero { grid-template-columns: 230px minmax(0, 1fr) 230px; } }
@@ -175,7 +179,7 @@ footer { margin-top: 20px; } footer p { max-width: 90ch; margin: 0 0 6px; }
   .tablero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
   .lateral h2 { display: block; }
   #centro { grid-column: 1 / -1; order: -1; }
-  .abajo { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .abajo, .ligas { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 }
 @media (max-width: 480px) {
   .panel { padding: 12px; }
@@ -252,6 +256,8 @@ footer { margin-top: 20px; } footer p { max-width: 90ch; margin: 0 0 6px; }
     <section class="panel ficha" aria-label="Ficha del equipo azul"></section>
     <section class="panel ficha" aria-label="Ficha del equipo rojo"></section>
   </div>
+
+  <section class="panel" id="comparacion" hidden></section>
 
   <footer class="nota">
     <p id="datos"></p>
@@ -766,6 +772,43 @@ function cambiarLados() {
   actualizar();
 }
 
+// LCK, LPL y LEC frente a frente. No depende del draft: se dibuja una sola vez.
+function dibujarComparacion() {
+  const c = info.comparacion;
+  if (!c) return;
+  const nombres = Object.keys(c.ligas), columnas = crear("div", null, "ligas");
+  columnas.append(...nombres.map(l => {
+    const d = crear("div"), { games, campeones } = c.ligas[l];
+    d.append(crear("h3", l), crear("div", `${games} games en ${c.anio}`, "nota"));
+    for (const [titulo, signo] of [["Aparece más que en las otras dos", 1], ["Aparece menos", -1]]) {
+      const lista = crear("div", null, "casos");
+      lista.append(...campeones.filter(x => x.presencia > x.otras === signo > 0).map(x => {
+        const e = crear("div", null, "caso"), medio = crear("div"), v = crear("div", null, "veces");
+        medio.append(crear("b", x.campeon), crear("span", `${signo > 0 ? "Más" : "Menos"} en ${x.iguales} de ${x.meses} meses`, "nota"));
+        v.append(crear("b", pct(x.presencia)), crear("span", `las otras: ${pct(x.otras)}`, "nota"));
+        e.append(cara(x.campeon, true), medio, v);
+        return e;
+      }));
+      if (!lista.children.length) lista.append(crear("span", "Ninguno se destaca.", "nota"));
+      d.append(crear("h4", titulo), lista);
+    }
+    return d;
+  }));
+  const tabla = crear("table"), cabeza = crear("tr");
+  cabeza.append(...["", ...nombres].map(t => crear("th", t)));
+  tabla.append(cabeza, ...c.estilo.map(f => {
+    const tr = crear("tr", null, f.claro ? "claro" : "");
+    tr.append(crear("th", f.puesto ? `${NOMBRES[f.puesto]} entre los 3 primeros picks` : `Campeones distintos cada ${c.muestra} games`),
+      ...nombres.map(l => crear("td", f.puesto ? pct(f.valores[l]) : f.valores[l].toLocaleString("es", { maximumFractionDigits: 1 }))));
+    return tr;
+  }));
+  $("comparacion").hidden = false;
+  $("comparacion").replaceChildren(crear("h2", "Cómo draftean LCK, LPL y LEC"),
+    crear("div", "En qué parte de los games se eligió o se baneó a cada campeón cuando estaba disponible, comparado con las otras dos ligas en el mismo mes. Se muestran solo diferencias grandes, de 15 puntos o más. Muchas son modas: pueden cambiar de una mitad del año a la otra.", "nota"),
+    columnas, crear("h3", "Estilo"), tabla,
+    crear("p", "En negrita, las diferencias difíciles de explicar por azar. Los campeones distintos se cuentan en el primer game de cada serie, con la misma cantidad de games por liga.", "nota"));
+}
+
 const gruposDeEquipos = () => [...Map.groupBy(info.equipos, e => e.liga)].map(([liga, equipos]) => {
   const g = crear("optgroup");
   g.label = liga;
@@ -808,6 +851,7 @@ async function iniciar() {
   $("parche").append(...info.parches.map(p => new Option(p.nombre, p.nombre)));
   $("parche").onchange = () => { dibujarParche(); dibujarTop(); };
   dibujarParche();
+  dibujarComparacion();
   actualizar();
 }
 iniciar().catch(() => { $("turno").textContent = "No se pudo cargar. Fijate que el programa siga abierto y recargá la página."; });
