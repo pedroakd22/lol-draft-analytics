@@ -70,6 +70,10 @@ Medido en 776 games desde agosto de 2026, posteriores a todo el entrenamiento:
 - **Chance de ganar de cada equipo.** Sale de `src/ganador.py`, con la fuerza de los equipos (Elo),
   la experiencia de los titulares y la serie. Acierta el 61 % de los games. No cambia con el
   draft; el porqué está en [Obstáculos y aprendizajes](docs/obstaculos.md).
+- **Ficha de cada equipo.** Bans de respeto, jugadores, duplas y qué posición elige primero,
+  comparado con su liga. Son consultas SQL (`sql/`) sobre los partidos del año, sin el modelo.
+  Los bans que llamaban la atención en la primera mitad de 2026 siguieron pasando 1,7 veces
+  más de lo esperable en la segunda.
 - **Cambios de cada parche.** Se leen de las notas oficiales de Riot (`src/parches.py`) y se
   muestran como contexto: el modelo no los usa.
 - **Acierto en vivo.** Cuenta cuántas veces acierta mientras se carga un draft. Con partidos que
@@ -90,7 +94,7 @@ Las imágenes de campeones son de Riot Games (Data Dragon).
 
 ## Stack
 
-Python, requests, pandas, numpy, scikit-learn, matplotlib, seaborn y pytest.
+Python, SQL (DuckDB), requests, pandas, numpy, scikit-learn, matplotlib, seaborn y pytest.
 
 ## Cómo correrlo (Windows)
 
@@ -117,6 +121,8 @@ Copiar `.env.example` como `.env`, completar la key propia de GRID y después:
 .venv\Scripts\python.exe src\ganador.py validar
 .venv\Scripts\python.exe src\ganador.py test
 .venv\Scripts\python.exe src\plan.py
+.venv\Scripts\python.exe src\fichas.py tabla
+.venv\Scripts\python.exe src\fichas.py comprobar
 .venv\Scripts\python.exe src\parches.py tabla
 .venv\Scripts\python.exe src\parches.py validar
 .venv\Scripts\python.exe src\parches.py temporada
@@ -149,6 +155,7 @@ GitHub los corre solo en cada subida.
 ## Estructura
 
 - `src/`: código (cliente de la API, exploración, parseo y modelos)
+- `sql/`: consultas de la ficha de cada equipo
 - `data/raw/`: respuestas crudas de la API
 - `data/processed/`: tablas listas para analizar
 - `graficos/`: gráficos generados y captura de la página

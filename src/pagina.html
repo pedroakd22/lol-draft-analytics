@@ -156,6 +156,13 @@ td small { color: var(--gris); }
 .cambios summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-radius: 6px; }
 .cambios summary:hover { background: var(--linea); } .cambios .cara { width: 28px; border-radius: 4px; font-size: 11px; }
 .cambios ul { margin: 4px 0 8px; padding: 0 12px 0 28px; color: var(--gris); }
+.ficha > select { font: 600 21px/1.2 var(--titulos); max-width: 100%; }
+.casos { display: grid; gap: 8px; } .caso { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; }
+.caso .cara { width: 38px; font-size: 12px; } .caso b { display: block; font-weight: 600; }
+.caso .veces { text-align: right; font-variant-numeric: tabular-nums; } .caso .veces b { font: 600 19px/1.2 var(--titulos); }
+.caso .par { display: flex; gap: 3px; }
+.habituales { display: flex; gap: 8px; } .habituales span:last-child { font-size: 12px; color: var(--gris); text-align: center; }
+.habituales .uso { display: grid; justify-items: center; }
 footer { margin-top: 20px; } footer p { max-width: 90ch; margin: 0 0 6px; }
 
 @media (max-width: 1080px) { .tablero { grid-template-columns: 230px minmax(0, 1fr) 230px; } }
@@ -239,6 +246,11 @@ footer { margin-top: 20px; } footer p { max-width: 90ch; margin: 0 0 6px; }
     <section class="panel"><h2>Acierto en vivo</h2><div id="acierto"></div></section>
     <section class="panel"><div class="titulo-parche"><h2>Cambios del parche</h2>
       <select id="parche" aria-label="Parche"></select></div><div id="cambios"></div></section>
+  </div>
+
+  <div class="abajo" id="fichas">
+    <section class="panel ficha" aria-label="Ficha del equipo azul"></section>
+    <section class="panel ficha" aria-label="Ficha del equipo rojo"></section>
   </div>
 
   <footer class="nota">
@@ -549,6 +561,79 @@ function dibujarParche() {
   $("cambios").replaceChildren(...partes);
 }
 
+// Ficha de un equipo: cómo drafteó en el año. Son cuentas de partidos jugados, no del modelo.
+function dibujarFicha(caja, id) {
+  const f = info.fichas.equipos[id], s = crear("select"), partes = [s];
+  s.setAttribute("aria-label", "Equipo de la ficha");
+  s.append(...gruposDeEquipos());
+  s.value = id;
+  s.onchange = () => { dibujarFicha(caja, s.value); caja.querySelector("select").focus(); };
+  const seccion = (titulo, nota, filas, vacio) => {
+    partes.push(crear("h3", titulo), crear("div", nota, "nota"));
+    const lista = crear("div", null, "casos");
+    lista.style.marginTop = "8px";
+    lista.append(...(filas.length ? filas : [crear("span", vacio, "nota")]));
+    partes.push(lista);
+  };
+  const caso = (izquierda, titulo, detalle, numero, bajo) => {
+    const d = crear("div", null, "caso"), medio = crear("div"), v = crear("div", null, "veces");
+    medio.append(crear("b", titulo), crear("span", detalle, "nota"));
+    v.append(crear("b", numero), crear("span", bajo, "nota"));
+    d.append(izquierda, medio, v);
+    return d;
+  };
+  if (!f) {
+    partes.push(crear("p", "Faltan las fichas: corré src/fichas.py tabla.", "nota"));
+    return caja.replaceChildren(...partes);
+  }
+  const b = f.balance, parte = (g, n) => n ? Math.round(100 * g / n) + " %" : "–";
+  partes.push(crear("p", `${b.games} games en ${info.fichas.anio}: ganó el ${parte(b.ganados, b.games)}. ` +
+    `Del lado azul, ${parte(b.azul_ganados, b.azul)}; del rojo, ${parte(b.rojo_ganados, b.rojo)}.`));
+  if (b.games < 40) partes.push(crear("p", "Jugó pocos games: tomá estos números con cuidado.", "nota"));
+  const ban = quien => x => caso(cara(x.campeon, true), x.campeon, quien(x), parte(x.veces, x.posibles),
+    `lo común: ${parte(x.esperado, x.posibles)}`);
+  seccion("Bans de respeto", "Lo que sus rivales le banean mucho más que a otros equipos de la misma liga y el mismo mes. Solo cuentan los games en que estaba disponible.",
+    f.respeto.map(ban(x => (x.jugador ? `${x.jugador[0]} lo jugó ${x.jugador[1]} veces desde 2024. ` : "") + `Baneado en ${x.veces} de ${x.posibles} games.`)),
+    "Ninguno se destaca.");
+  seccion("Lo que más banea este equipo", "Mucho más que los demás, con la misma cuenta.",
+    f.bans.map(ban(x => `${x.veces} de ${x.posibles} games.`)), "Ninguno se destaca.");
+  seccion("Jugadores", "Sus campeones más usados en el año y en cuántos games.", f.jugadores.map(j => {
+    const usos = crear("div", null, "habituales");
+    usos.append(...j.campeones.map(([c, n, g]) => {
+      const u = crear("span", null, "uso");
+      u.title = `${c}: ${n} games, ${g} ganados`;
+      u.append(cara(c, true), crear("span", n));
+      return u;
+    }));
+    const d = caso(crear("span"), j.nombre, `${NOMBRES[j.puesto]}, ${j.games} games`, "", "");
+    d.lastChild.replaceWith(usos);
+    return d;
+  }), "Sin datos.");
+  seccion("Duplas que repite", "Parejas de campeones que más juntó.", f.duplas.map(([x, y, n, g]) => {
+    const par = crear("div", null, "par");
+    par.append(cara(x, true), cara(y, true));
+    return caso(par, `${x} + ${y}`, `Ganó ${g}`, n, "games");
+  }), "No repitió ninguna 4 veces.");
+  const tabla = crear("table"), cabeza = crear("tr");
+  cabeza.append(...["Posición", "Este equipo", "Su liga"].map(t => crear("th", t)));
+  tabla.append(cabeza, ...info.roles.map(r => {
+    const tr = crear("tr"), [propio, liga] = f.prioridades[r];
+    tr.append(crear("th", NOMBRES[r]), crear("td", pct(propio)), crear("td", pct(liga)));
+    return tr;
+  }));
+  partes.push(crear("h3", "Qué elige primero"), crear("div", "En qué parte de sus games ya tenía esa posición con sus 3 primeros picks.", "nota"), tabla);
+  caja.replaceChildren(...partes);
+}
+
+// Las fichas siguen a los equipos del marcador; después se puede mirar cualquier otro
+let fichasDe = "";
+function dibujarFichas() {
+  const ids = [$("azul").value, $("rojo").value];
+  if (fichasDe === ids.join()) return;
+  fichasDe = ids.join();
+  ids.forEach((id, i) => dibujarFicha($("fichas").children[i], id));
+}
+
 function dibujarTop() {
   const activos = parchesActivos();
   $("top").replaceChildren(...ranking.slice(0, 5).map((r, i) => {
@@ -596,6 +681,7 @@ async function actualizar() {
   const n = estado.campeones.length, completo = n === 20, mio = ++pedido;
   for (const lado of ["blue", "red"]) dibujarBans(lado);
   dibujarLinea();
+  dibujarFichas();
   dibujarSerie();
   dibujarFinal(completo);
   dibujarGanador(mio);
@@ -680,18 +766,17 @@ function cambiarLados() {
   actualizar();
 }
 
+const gruposDeEquipos = () => [...Map.groupBy(info.equipos, e => e.liga)].map(([liga, equipos]) => {
+  const g = crear("optgroup");
+  g.label = liga;
+  g.append(...equipos.map(e => new Option(e.nombre, e.id)));
+  return g;
+});
+
 async function iniciar() {
   [info] = await Promise.all([fetch("/api/inicio").then(r => r.json()), buscarRetratos()]);
   for (const e of info.equipos) estado.titulares[e.id] = [...e.titulares];
-  for (const id of ["azul", "rojo"]) {
-    const grupos = Map.groupBy(info.equipos, e => e.liga);
-    for (const [liga, equipos] of grupos) {
-      const g = crear("optgroup");
-      g.label = liga;
-      g.append(...equipos.map(e => new Option(e.nombre, e.id)));
-      $(id).append(g);
-    }
-  }
+  for (const id of ["azul", "rojo"]) $(id).append(...gruposDeEquipos());
   $("rojo").selectedIndex = 1;
   $("liga").append(...info.ligas.map(l => new Option(l, l)));
   proponerTorneo();

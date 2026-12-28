@@ -16,6 +16,7 @@ from calibrar import probabilidades
 from cliente import RAIZ
 from explicar import Historial, aportes, razones
 from features import fase
+from fichas import leer_fichas
 from ganador import Fuerza, resumir_games
 from jugadores import TABLA, ConJugadores
 from parches import TABLA_PARCHES, numero
@@ -82,6 +83,7 @@ class Predictor:
         self.ligas = sorted(actual["liga"].unique())
         self.hasta = pasado["dia"].max().strftime("%d/%m/%Y")
         self.puestos = {c: self.planes.roles.puestos(c) for c in self.campeones}
+        self.fichas = leer_fichas()
         self.parches = self._parches(max(pasado["parche"].dropna().unique(), key=numero))
 
     def _parches(self, ultimo):
@@ -231,7 +233,7 @@ class Pedido(BaseHTTPRequestHandler):
             self._responder(200, {
                 "equipos": p.equipos, "jugadores": p.jugadores, "ligas": p.ligas, "campeones": p.campeones,
                 "orden_equipos": ORDEN_EQUIPOS, "orden_tipos": ORDEN_TIPOS, "hasta": p.hasta, "anio": p.anio,
-                "roles": ROLES, "puestos": p.puestos, "parches": p.parches})
+                "roles": ROLES, "puestos": p.puestos, "parches": p.parches, "fichas": p.fichas})
         else:
             self._responder(404, {"error": "No existe"})
 

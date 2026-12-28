@@ -93,6 +93,9 @@ Cuando está muy seguro de un pick se queda corto. Son pocos casos (402).
   campeones quedó en su posición.
 - **Los parches tienen dos numeraciones.** Riot los llama por el año (26.4) y GRID con la
   numeración vieja (16.4). Hubo que unirlas.
+- **La hora de la computadora cambiaba las cuentas:** al agrupar por mes en SQL, los partidos del
+  día 1 caían en el mes anterior, porque la base usaba la hora de Argentina. Lo mostró un recuento
+  hecho aparte con pandas. Ahora se fija la hora UTC y hay un test que lo cuida.
 
 ## Límites
 
