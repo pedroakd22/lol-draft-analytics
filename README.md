@@ -143,6 +143,13 @@ Muy poco. `src/ganador.py` compara capas de información, con el draft ya termin
 - **Configuración:** se eligió con junio y julio de 2026, y el test de este modelo se
   corrió una sola vez.
 
+La página muestra la chance de ganar de cada equipo con la versión "fuerza de los equipos".
+Por eso no se mueve al cargar el draft: cambia con los equipos, los titulares y la serie. En el
+test, cuando le dio al favorito entre 60 y 70 %, ganó el 66 % de las veces; entre 70 y 80 %, el
+71 %; y con más de 80 %, el 88 % (solo 42 games). Por debajo del 60 % ganó el 51 %: es casi una
+moneda al aire. La fuerza es del equipo y no de cada jugador, así que tarda en reflejar un cambio
+de plantel.
+
 ## Uso de los datos
 
 Proyecto personal y académico, **estrictamente no comercial**, y **sin ninguna
@@ -196,7 +203,7 @@ Requiere haber corrido los pasos anteriores.
 ```
 
 Cuando diga "Listo", abrir http://localhost:8765. La página muestra el top-5 en cada
-turno con sus porcentajes y razones, describe el plan de cada draft, recuerda los campeones
+turno con sus porcentajes y razones, describe el plan de cada draft, da la chance de ganar de cada equipo, recuerda los campeones
 usados en la serie y permite cambiar los titulares. Ordena los picks por posición y, a medida
 que se carga el draft, cuenta el acierto del modelo. Con partidos que el modelo ya conoce, ese
 acierto sale más alto que el real. Funciona solo en la computadora donde se corre.

@@ -16,6 +16,7 @@ from calibrar import probabilidades
 from cliente import RAIZ
 from explicar import Historial, aportes, razones
 from features import fase
+from ganador import Fuerza, resumir_games
 from jugadores import TABLA, ConJugadores
 from parches import TABLA_PARCHES, numero
 from plan import ROLES, Planes
@@ -24,6 +25,7 @@ from probar_draft import ORDEN_EQUIPOS, ORDEN_TIPOS
 PUERTO = 8765
 PAGINA = Path(__file__).with_name("pagina.html")
 MODELO = RAIZ / "modelos" / "modelo_jugadores.joblib"
+MODELO_GANADOR = RAIZ / "modelos" / "modelo_ganador.joblib"
 PARCHES = 8          # cuántos parches se pueden elegir en la página
 PRIMEROS = 5         # a cuántos campeones se les explica la predicción
 EN_VIVO = "en vivo"  # nombre del game que se está cargando en la página
@@ -47,6 +49,9 @@ class Predictor:
         self.memoria.preparar_dia()
         self.historial = Historial(pasado, tabla)
         self.planes = Planes(pasado, tabla)
+        self.fuerza = None  # sin el modelo de ganador, la página muestra todo lo demás
+        if MODELO_GANADOR.exists():
+            self.fuerza = Fuerza(joblib.load(MODELO_GANADOR), resumir_games(pasado, tabla))
 
         actual = pasado[pasado["dia"] >= f"{dia.year}-01-01"]
         # Nombre más reciente de cada equipo, y su liga local más reciente
@@ -57,8 +62,13 @@ class Predictor:
         ultimo = actual.groupby("equipo_id")["game_id"].last()
         titulares = {e: self.planes.roles.ordenar([j for j, _ in self.memoria.planteles[g][e]])
                      for e, g in ultimo.items()}
+        # Games ganados y jugados en el año
+        finales = actual.dropna(subset=["gano"]).drop_duplicates(["game_id", "equipo_id"])
+        balance = finales.groupby("equipo_id")["gano"].agg(["sum", "size"]).astype(int)
+        self.anio = dia.year
         self.equipos = sorted(
-            ({"id": i, "nombre": n, "liga": ligas.get(i, "Worlds"), "titulares": titulares[i]}
+            ({"id": i, "nombre": n, "liga": ligas.get(i, "Worlds"), "titulares": titulares[i],
+              "balance": balance.loc[i].tolist() if i in balance.index else [0, 0]}
              for i, n in nombres.items()),
             key=lambda e: (e["liga"], e["nombre"].lower()))
         # Jugadores del año, con su nombre y su equipo más recientes
@@ -109,6 +119,8 @@ class Predictor:
             c = g["campeones"]
             if len(c) != len(set(c)) or not set(c) <= set(self.campeones):
                 raise ValueError("Hay un campeón repetido o desconocido")
+            if g.get("ganador") not in (None, g["azul"], g["rojo"]):
+                raise ValueError("El ganador tiene que ser uno de los dos equipos")
         conocidos = {j["id"] for j in self.jugadores}
         elegidos = [*d["titulares_azul"], *d["titulares_rojo"]]
         if len(d["titulares_azul"]) != 5 or len(elegidos) != 10 or not set(elegidos) <= conocidos:
@@ -165,6 +177,16 @@ class Predictor:
                             "lineas": self.planes.describir(d[clave], nombres[d[clave]], picks, fijos)}
         return salida
 
+    def ganador(self, d):
+        """Chance de que gane el lado azul. Mira equipos, titulares y serie, no el draft."""
+        self._validar(d, maximo=20)
+        if not self.fuerza:
+            return {"azul": None}
+        ganados = [g.get("ganador") for g in d["previos"]]
+        serie = ganados.count(d["azul"]) - ganados.count(d["rojo"])
+        return {"azul": self.fuerza.chance_azul((d["azul"], d["titulares_azul"]),
+                                                (d["rojo"], d["titulares_rojo"]), serie)}
+
     def _describir(self, d, g, previos, n):
         """Lo que hace falta para contar con palabras las razones del turno `n`."""
         m, f = self.memoria, g.iloc[n]
@@ -208,13 +230,14 @@ class Pedido(BaseHTTPRequestHandler):
         elif self.path == "/api/inicio":
             self._responder(200, {
                 "equipos": p.equipos, "jugadores": p.jugadores, "ligas": p.ligas, "campeones": p.campeones,
-                "orden_equipos": ORDEN_EQUIPOS, "orden_tipos": ORDEN_TIPOS, "hasta": p.hasta,
+                "orden_equipos": ORDEN_EQUIPOS, "orden_tipos": ORDEN_TIPOS, "hasta": p.hasta, "anio": p.anio,
                 "roles": ROLES, "puestos": p.puestos, "parches": p.parches})
         else:
             self._responder(404, {"error": "No existe"})
 
     def do_POST(self):
-        accion = {"/api/predecir": self.predictor.predecir, "/api/plan": self.predictor.plan}.get(self.path)
+        p = self.predictor
+        accion = {"/api/predecir": p.predecir, "/api/plan": p.plan, "/api/ganador": p.ganador}.get(self.path)
         if not accion:
             return self._responder(404, {"error": "No existe"})
         try:

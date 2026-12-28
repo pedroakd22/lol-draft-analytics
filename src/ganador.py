@@ -73,21 +73,24 @@ def resumir_games(df, tabla):
     planteles = defaultdict(dict)
     for f in tabla.itertuples():
         planteles[f.game_id, f.equipo_id][f.campeon] = f.jugador_id
+    # Con listas en vez de una tabla por game: tarda segundos y no casi un minuto
+    filas = defaultdict(list)
+    for f in df.itertuples():
+        filas[f.game_id].append(f)
     games = []
-    for gid, g in df.groupby("game_id", sort=False):
-        if g["gano"].isna().any():
+    for gid, g in filas.items():
+        if any(pd.isna(f.gano) for f in g):
             continue
-        f = g.iloc[0]
-        lados = {}
+        lados, primera = {}, {}
         for lado in ("blue", "red"):
-            x = g[g["lado"] == lado]
-            eq = x["equipo_id"].iloc[0]
-            picks = list(x.loc[x["tipo"] == "pick", "campeon"])
+            x = [f for f in g if f.lado == lado]
+            primera[lado], eq = x[0], x[0].equipo_id
+            picks = [f.campeon for f in x if f.tipo == "pick"]
             lados[lado] = (eq, picks, [planteles[gid, eq].get(c) for c in picks])
+        f = g[0]
         games.append(dict(series_id=f.series_id, game_id=gid, game=f.game, dia=f.dia, liga=f.liga,
                           azul=lados["blue"], rojo=lados["red"],
-                          abre=1 if bool(g.loc[g["lado"] == "blue", "abre"].iloc[0]) else -1,
-                          gano=int(g.loc[g["lado"] == "blue", "gano"].iloc[0])))
+                          abre=1 if primera["blue"].abre else -1, gano=int(primera["blue"].gano)))
     return games
 
 
@@ -145,6 +148,35 @@ def construir(games, k):
                 contra.sumar((y, x), dia, -sorpresa)
     return pd.DataFrame(filas, columns=["series_id", "game_id", "dia", "liga", "game",
                                         *EQUIPOS, *DRAFT, "gano"])
+
+
+class Fuerza:
+    """La capa `equipos` lista para un game nuevo: fuerza y experiencia al día de hoy.
+
+    Da lo mismo que `construir`, sin recalcular lo que esa capa no usa.
+    """
+
+    def __init__(self, modelo, games=()):
+        self.modelo, self.k = modelo["modelos"]["equipos"], modelo["k"]
+        self.elo, self.total = defaultdict(lambda: 1500.0), defaultdict(int)
+        for g in sorted(games, key=lambda g: g["dia"]):
+            self.aprender(g)
+
+    def aprender(self, g):
+        (a, _, ja), (r, _, jr) = g["azul"], g["rojo"]
+        cambio = self.k * (g["gano"] - 1 / (1 + 10 ** ((self.elo[r] - self.elo[a]) / 400)))
+        self.elo[a] += cambio
+        self.elo[r] -= cambio
+        for j in (*ja, *jr):
+            self.total[j] += 1
+
+    def chance_azul(self, azul, rojo, serie):
+        """`azul` y `rojo` son (equipo, jugadores); `serie`, games ganados por azul menos rojo."""
+        (a, ja), (r, jr) = azul, rojo
+        experiencia = [np.mean([np.log1p(self.total[j]) for j in js]) for js in (ja, jr)]
+        x = pd.DataFrame([[(self.elo[a] - self.elo[r]) / 100, experiencia[0] - experiencia[1], serie]],
+                         columns=EQUIPOS)
+        return float(self.modelo.predict_proba(x)[0, 1])
 
 
 def logistica(train, columnas, alpha):
