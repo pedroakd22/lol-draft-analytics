@@ -111,11 +111,31 @@ class Roles:
                 np.add.at(matriz, ids.ravel(), chance.reshape(-1, 5))
                 matriz /= matriz.sum(1, keepdims=True)
 
-    def repartir(self, campeones):
-        """Puesto más probable de cada campeón, sin repetir, y qué tan seguro es."""
+    def puestos(self, campeon, minimo=0.15):
+        """Puestos en los que se lo juega de verdad, del más al menos común."""
+        p = self.de_campeon[self.campeones.get_loc(campeon)]
+        return [ROLES[r] for r in (-p).argsort(kind="stable") if p[r] >= minimo]
+
+    def ordenar(self, jugadores):
+        """Los 5 titulares en el orden de ROLES."""
+        p = np.array([self.de_jugador[self.jugadores.get_loc(j)] for j in jugadores])
+        repartos = np.array(list(permutations(range(5))))
+        mejor = repartos[p[repartos, np.arange(5)].prod(1).argmax()]
+        return [jugadores[k] for k in mejor]
+
+    def repartir(self, campeones, fijos=None):
+        """Puesto más probable de cada campeón, sin repetir, y qué tan seguro es.
+
+        `fijos` son los puestos que la persona corrigió a mano: esos no se discuten.
+        """
         p = np.array([self.de_campeon[self.campeones.get_loc(c)] if c in self.campeones
                       else np.full(5, 0.2) for c in campeones])
         repartos = np.array(list(permutations(range(5), len(campeones))))
+        for k, c in enumerate(campeones):
+            if c in (fijos or {}):
+                repartos = repartos[repartos[:, k] == ROLES.index(fijos[c])]
+        if not len(repartos):
+            raise ValueError("Hay dos campeones en la misma posición")
         peso = p[np.arange(len(campeones)), repartos].prod(1)
         mejor = repartos[peso.argmax()]
         seguro = [peso[repartos[:, k] == r].sum() / peso.sum() for k, r in enumerate(mejor)]
@@ -164,9 +184,9 @@ class Planes:
             self.primeros[self._prioridad(picks)[0]] += 1
         self.total = len(self.planteles)
 
-    def _prioridad(self, picks):
+    def _prioridad(self, picks, fijos=None):
         """Qué hizo con la botlane en sus tres primeros picks, y qué puestos cubrió."""
-        puestos, seguro = self.roles.repartir(picks[:FASE_1])
+        puestos, seguro = self.roles.repartir(picks[:FASE_1], fijos)
         if min(seguro) < SEGURO:
             return None, puestos  # algún campeón se juega en varios puestos
         n = len({"tirador", "soporte"} & set(puestos))
@@ -184,7 +204,7 @@ class Planes:
                 salida.append((n / self.games[a], n, a, b))
         return sorted(salida, reverse=True)
 
-    def describir(self, equipo, nombre, picks):
+    def describir(self, equipo, nombre, picks, fijos=None):
         """Líneas con título, texto y detalle para mostrar en la página."""
         lineas = []
         usados = set()
@@ -201,7 +221,7 @@ class Planes:
             par = " + ".join(c for _, c in sorted(zip(map(ROLES.index, puestos), (a, b))))
             lineas.append({"tipo": "Dupla", "texto": par, "detalle": detalle})
         if len(picks) >= FASE_1:
-            texto, puestos = self._prioridad(picks)
+            texto, puestos = self._prioridad(picks, fijos)
             if texto:
                 lineas.append({"tipo": "Prioridad", "texto": texto, "detalle":
                                f"Sus 3 primeros picks: {enumerar(sorted(puestos, key=ROLES.index))}. "

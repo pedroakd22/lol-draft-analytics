@@ -31,16 +31,25 @@ button:disabled { opacity: .45; cursor: default; }
 .panel { background: var(--panel); border: 1px solid var(--linea); border-radius: 8px; padding: 14px; }
 .blue h2 { color: var(--azul); } .red h2 { color: var(--rojo); }
 .panel h3 { font-size: 13px; font-weight: 600; color: var(--gris); margin: 14px 0 6px; }
-.lugar { display: flex; gap: 8px; min-height: 30px; padding: 4px 6px; border-bottom: 1px solid var(--linea); }
-.lugar span { color: var(--gris); min-width: 18px; font-variant-numeric: tabular-nums; }
-.lugar.ban b { font-weight: 400; text-decoration: line-through; text-decoration-color: var(--gris); }
-.lugar.ahora { background: color-mix(in srgb, currentColor 9%, transparent); border-radius: 4px; }
+.turno { color: var(--gris); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.puesto { display: grid; grid-template-columns: 1fr auto; gap: 2px 6px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--linea); }
+.puesto .rol { font-size: 12px; font-weight: 600; color: var(--gris); }
+.puesto select { width: 100%; grid-column: 1 / -1; padding: 3px 4px; }
+.puesto .jugador { border-color: transparent; font-size: 13px; color: var(--gris); }
+.puesto .jugador:hover { border-color: var(--linea); }
+.puesto .campeon { font-size: 16px; font-weight: 600; }
+.puesto .vacio { grid-column: 1 / -1; padding: 4px 9px; border: 1px dashed var(--linea); border-radius: 6px; color: var(--gris); }
+.ban { display: grid; grid-template-columns: 1fr auto; min-height: 27px; padding: 3px 0; border-bottom: 1px solid var(--linea); }
+.ban b { font-weight: 400; text-decoration: line-through; text-decoration-color: var(--gris); }
+.blue.activo { border-color: var(--azul); } .red.activo { border-color: var(--rojo); }
 #top { display: grid; gap: 6px; margin: 12px 0 18px; padding: 0; list-style: none; }
-#top button { width: 100%; display: grid; grid-template-columns: 22px 130px 1fr 48px; gap: 8px; align-items: center; text-align: left; padding: 10px; }
-#top b { font-size: 16px; }
+#top button { width: 100%; display: grid; grid-template-columns: 22px 170px 1fr 48px; gap: 4px 8px; align-items: center; text-align: left; padding: 10px; }
+#top b { font-size: 16px; } #top .roles { display: block; color: var(--gris); font-size: 12px; }
 #top .chance { text-align: right; font-variant-numeric: tabular-nums; }
 #top .porque { grid-column: 2 / -1; color: var(--gris); font-size: 13px; }
+#marcador { font-weight: 600; margin: 4px 0; } #marcador:empty { display: none; }
 #suma { margin: -8px 0 18px; } #suma:empty { display: none; }
+.cambio { display: inline-block; border: 1px solid var(--linea); border-radius: 4px; padding: 0 5px; margin-right: 6px; color: var(--tinta); font-size: 12px; }
 .barra { height: 8px; border-radius: 0 4px 4px 0; background: var(--gris); }
 .t-blue .barra { background: var(--azul); } .t-red .barra { background: var(--rojo); }
 #buscar { width: 100%; }
@@ -49,14 +58,29 @@ button:disabled { opacity: .45; cursor: default; }
 .plan { min-height: 40px; }
 .plan div { margin-bottom: 10px; } .plan b { display: block; }
 .plan .tipo { color: var(--gris); font-size: 12px; }
-.titulares { display: grid; gap: 4px; }
-.titulares select { width: 100%; padding: 4px 6px; font-size: 14px; }
+#lista h4 { grid-column: 1 / -1; margin: 6px 0 0; font-size: 12px; color: var(--gris); }
+.filtros { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.filtros button { padding: 4px 10px; font-size: 13px; }
+.filtros [aria-pressed=true] { background: var(--tinta); color: var(--panel); border-color: var(--tinta); }
+.abajo { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; align-items: start; }
+.abajo h3 { margin-top: 12px; } .abajo .nota { margin-top: 6px; }
+table { border-collapse: collapse; width: 100%; margin-top: 10px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 5px 6px; border-bottom: 1px solid var(--linea); }
+th:first-child { text-align: left; } th { font-size: 13px; color: var(--gris); font-weight: 600; }
+td small { color: var(--gris); }
+.titulo-parche { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.cambios { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: start; }
+.cambios details { border: 1px solid var(--linea); border-radius: 6px; padding: 2px 8px; font-size: 13px; }
+.cambios details[open] { width: 100%; } .cambios summary { cursor: pointer; }
+.cambios ul { margin: 4px 0 6px; padding-left: 18px; color: var(--gris); }
 .acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 #error { color: var(--rojo); } #error:empty { display: none; }
 #series { margin-top: 10px; }
 @media (max-width: 860px) {
   .tablero { grid-template-columns: 1fr 1fr; }
   #centro { grid-column: 1 / -1; order: -1; }
+  .abajo { grid-template-columns: 1fr; }
+  #top button { grid-template-columns: 22px 120px 1fr 44px; }
 }
 </style>
 </head>
@@ -77,15 +101,17 @@ button:disabled { opacity: .45; cursor: default; }
   </div>
 
   <div class="tablero">
-    <section class="panel blue"><div id="lado-blue"></div><h3>Plan del draft</h3><div class="plan" id="plan-blue"></div><div id="bans-blue"></div><h3>Titulares</h3><div class="titulares" id="tit-blue"></div></section>
+    <section class="panel blue" id="panel-blue"><h2 id="nombre-blue"></h2><div id="puestos-blue"></div><h3>Plan del draft</h3><div class="plan" id="plan-blue"></div><h3>Bans</h3><div id="bans-blue"></div></section>
     <section class="panel" id="centro">
       <h2 id="turno" aria-live="polite"></h2>
+      <div id="marcador" aria-live="polite"></div>
       <div class="nota" id="ayuda"></div>
       <div id="error" role="alert"></div>
       <ol id="top"></ol>
       <div class="nota" id="suma"></div>
       <div id="elegir">
         <input id="buscar" type="search" placeholder="Buscar otro campeón (Enter elige el primero)" aria-label="Buscar campeón" autocomplete="off">
+        <div class="filtros" id="filtros" role="group" aria-label="Filtrar por posición"></div>
         <div id="lista"></div>
       </div>
       <div class="acciones">
@@ -95,15 +121,26 @@ button:disabled { opacity: .45; cursor: default; }
       </div>
       <div class="nota" id="series"></div>
     </section>
-    <section class="panel red"><div id="lado-red"></div><h3>Plan del draft</h3><div class="plan" id="plan-red"></div><div id="bans-red"></div><h3>Titulares</h3><div class="titulares" id="tit-red"></div></section>
+    <section class="panel red" id="panel-red"><h2 id="nombre-red"></h2><div id="puestos-red"></div><h3>Plan del draft</h3><div class="plan" id="plan-red"></div><h3>Bans</h3><div id="bans-red"></div></section>
+  </div>
+
+  <div class="abajo">
+    <section class="panel"><h2>Acierto en vivo</h2><div id="acierto"></div></section>
+    <section class="panel"><div class="titulo-parche"><h2>Cambios del parche</h2>
+      <select id="parche" aria-label="Parche"></select></div><div id="cambios"></div></section>
   </div>
 </main>
 
 <script>
 const $ = id => document.getElementById(id);
 let info, ranking = [], pedido = 0;
-// titulares: los 5 de cada equipo, por id de equipo
-const estado = { campeones: [], previos: [], titulares: {} };
+// titulares: los 5 de cada equipo, por id de equipo y en el orden de las posiciones
+// lugares: en qué lugar del ranking estaba cada campeón cuando salió
+// puestos: posiciones corregidas a mano, por campeón
+const estado = { campeones: [], previos: [], titulares: {}, lugares: [], lugaresPrevios: [], puestos: {} };
+const NOMBRES = { top: "Top", jungla: "Jungla", mid: "Mid", tirador: "Tirador", soporte: "Soporte" };
+const CAMBIOS = { mejora: ["▲", "Mejorados"], empeora: ["▼", "Empeorados"], ajuste: ["●", "Ajustados o sin dirección clara"] };
+let filtro = "";
 
 const crear = (etiqueta, texto, clase) => {
   const e = document.createElement(etiqueta);
@@ -123,46 +160,74 @@ function borrador() {
   return { azul: $("azul").value, rojo: $("rojo").value, abre: $("abre").value,
            titulares_azul: estado.titulares[$("azul").value], titulares_rojo: estado.titulares[$("rojo").value],
            liga: $("liga").value, fearless: $("fearless").checked,
-           campeones: estado.campeones, previos: estado.previos };
+           campeones: estado.campeones, previos: estado.previos, puestos: estado.puestos };
 }
 
-function dibujarLado(lado) {
-  $("lado-" + lado).replaceChildren(crear("h2", nombre($(lado === "blue" ? "azul" : "rojo").value)));
-  $("bans-" + lado).replaceChildren();
-  for (const [tipo, titulo, id] of [["pick", "Picks", "lado-"], ["ban", "Bans", "bans-"]]) {
-    const caja = $(id + lado);
-    caja.append(crear("h3", titulo));
-    info.orden_tipos.forEach((t, i) => {
-      if (t !== tipo || ladoDe(i) !== lado) return;
-      const fila = crear("div", null, "lugar " + tipo + (i === estado.campeones.length ? " ahora" : ""));
-      fila.append(crear("span", i + 1), crear("b", estado.campeones[i] || ""));
-      caja.append(fila);
-    });
-  }
-}
+const equipoDe = lado => $(lado === "blue" ? "azul" : "rojo").value;
+// "turno 7 · 2.º": cuándo salió y en qué lugar lo tenía el modelo
+const marca = i => `turno ${i + 1}` + (estado.lugares[i] ? ` · ${estado.lugares[i]}.º` : "");
 
-function dibujarTitulares(lado) {
-  const equipo = $(lado === "blue" ? "azul" : "rojo").value, caja = $("tit-" + lado);
-  if (caja.dataset.equipo === equipo) return;  // ya están: no perder el foco
-  caja.dataset.equipo = equipo;
-  const propios = info.jugadores.filter(j => j.equipo === equipo || estado.titulares[equipo].includes(j.id));
-  const otros = info.jugadores.filter(j => !propios.includes(j));
-  caja.replaceChildren(...estado.titulares[equipo].map((id, i) => {
-    const s = crear("select");
-    s.setAttribute("aria-label", `Titular ${i + 1} de ${nombre(equipo)}`);
-    for (const [titulo, lista] of [["Del equipo", propios], ["Otros", otros]]) {
-      const g = crear("optgroup");
-      g.label = titulo;
-      g.append(...lista.map(j => new Option(j.nombre, j.id)));
-      s.append(g);
-    }
-    s.value = id;
-    s.onchange = () => { estado.titulares[equipo][i] = s.value; actualizar(); };
-    return s;
+function dibujarBans(lado) {
+  $("nombre-" + lado).textContent = nombre(equipoDe(lado));
+  $("panel-" + lado).classList.toggle("activo", estado.campeones.length < 20 && ladoDe(estado.campeones.length) === lado);
+  $("bans-" + lado).replaceChildren(...info.orden_tipos.flatMap((t, i) => {
+    if (t !== "ban" || ladoDe(i) !== lado) return [];
+    const fila = crear("div", null, "ban");
+    fila.append(crear("b", estado.campeones[i] || ""), crear("span", marca(i), "turno"));
+    return [fila];
   }));
 }
 
-// Qué se ve en los picks de cada equipo. Si falla, el resto de la página sigue andando.
+function elegirJugador(equipo, i) {
+  const propios = info.jugadores.filter(j => j.equipo === equipo || estado.titulares[equipo].includes(j.id));
+  const otros = info.jugadores.filter(j => !propios.includes(j));
+  const s = crear("select", null, "jugador");
+  s.setAttribute("aria-label", `${NOMBRES[info.roles[i]]} de ${nombre(equipo)}`);
+  for (const [titulo, lista] of [["Del equipo", propios], ["Otros", otros]]) {
+    const g = crear("optgroup");
+    g.label = titulo;
+    g.append(...lista.map(j => new Option(j.nombre, j.id)));
+    s.append(g);
+  }
+  s.value = estado.titulares[equipo][i];
+  s.onchange = () => { estado.titulares[equipo][i] = s.value; actualizar(); };
+  return s;
+}
+
+// Una fila por posición: quién juega y con qué campeón
+function dibujarPuestos(lado, puestos) {
+  const equipo = equipoDe(lado), caja = $("puestos-" + lado);
+  if (caja.dataset.equipo !== equipo) {  // los jugadores se arman una vez: no perder el foco
+    caja.dataset.equipo = equipo;
+    caja.replaceChildren(...info.roles.map((rol, i) => {
+      const fila = crear("div", null, "puesto");
+      fila.append(crear("span", NOMBRES[rol], "rol"), crear("span", "", "turno"), elegirJugador(equipo, i), crear("div", "Sin elegir", "vacio"));
+      return fila;
+    }));
+  }
+  const picks = Object.values(puestos);
+  info.roles.forEach((rol, i) => {
+    const fila = caja.children[i], c = puestos[rol];
+    fila.children[1].textContent = c ? marca(estado.campeones.indexOf(c)) : "";
+    let celda = crear("div", "Sin elegir", "vacio");
+    if (c) {
+      celda = crear("select", null, "campeon");
+      celda.setAttribute("aria-label", `Campeón de ${NOMBRES[rol]} de ${nombre(equipo)}`);
+      celda.title = "Si la posición está mal, elegí acá el campeón correcto";
+      celda.append(...picks.map(p => new Option(p, p)));
+      celda.value = c;
+      celda.onchange = () => {  // los dos campeones intercambian su posición
+        const otro = info.roles.find(r => puestos[r] === celda.value);
+        estado.puestos[celda.value] = rol;
+        estado.puestos[c] = otro;
+        dibujarPlan(pedido);
+      };
+    }
+    fila.lastChild.replaceWith(celda);
+  });
+}
+
+// Posiciones y qué se ve en los picks de cada equipo. Si falla, el resto sigue andando.
 async function dibujarPlan(mio) {
   let planes = null;
   try {
@@ -171,7 +236,8 @@ async function dibujarPlan(mio) {
   } catch {}
   if (mio !== pedido) return;
   for (const lado of ["blue", "red"]) {
-    const lineas = planes?.[lado] ?? [];
+    dibujarPuestos(lado, planes?.[lado].puestos ?? {});
+    const lineas = planes?.[lado].lineas ?? [];
     $("plan-" + lado).replaceChildren(...lineas.map(l => {
       const d = crear("div");
       d.append(crear("span", l.tipo, "tipo"), crear("b", l.texto), crear("span", l.detalle, "nota"));
@@ -182,21 +248,117 @@ async function dibujarPlan(mio) {
   }
 }
 
+function dibujarAcierto() {
+  const n = estado.lugares.length, cinco = estado.lugares.filter(l => l <= 5).length;
+  $("marcador").textContent = n ? `Acierto en este draft: ${Math.round(100 * cinco / n)} % entre los 5 (${cinco} de ${n})` : "";
+  if (!n && !estado.lugaresPrevios.length) {
+    $("acierto").replaceChildren(crear("p", "Cargá lo que va saliendo y acá se cuenta cuántas veces el modelo lo tenía entre sus primeras opciones.", "nota"));
+    return;
+  }
+  const con = (lista, tipo) => lista.filter((_, i) => !tipo || info.orden_tipos[i % 20] === tipo);
+  const celda = (lista, k) => {
+    const td = crear("td"), si = lista.filter(l => l <= k).length;
+    td.append(lista.length ? Math.round(100 * si / lista.length) + " % " : "–");
+    if (lista.length) td.append(crear("small", `${si} de ${lista.length}`));
+    return td;
+  };
+  const tabla = crear("table"), cabeza = crear("tr");
+  cabeza.append(...["Este draft", "Picks", "Bans", "Total"].map(t => crear("th", t)));
+  tabla.append(cabeza, ...[[1, "Era el primero"], [3, "Entre los 3"], [5, "Entre los 5"]].map(([k, titulo]) => {
+    const tr = crear("tr");
+    tr.append(crear("th", titulo), ...["pick", "ban", ""].map(t => celda(con(estado.lugares, t), k)));
+    return tr;
+  }));
+  const partes = [tabla];
+  if (estado.lugaresPrevios.length) {
+    const serie = [...estado.lugaresPrevios.flat(), ...estado.lugares], si = serie.filter(l => l <= 5).length;
+    partes.push(crear("p", `Toda la serie: ${Math.round(100 * si / serie.length)} % entre los 5 (${si} de ${serie.length}).`));
+  }
+  partes.push(crear("p", "Al lado de cada campeón, “2.º” quiere decir que el modelo lo tenía segundo cuando salió.", "nota"));
+  partes.push(crear("p", `Para comparar: en los 776 games de prueba estuvo entre los 5 el 60 % de los picks y el 62 % de los bans. Un solo draft puede dar muy distinto. Si cargás un partido anterior al ${info.hasta}, el modelo ya lo conoce y va a acertar de más.`, "nota"));
+  $("acierto").replaceChildren(...partes);
+}
+
+// Los cambios que importan: los del parche elegido y los anteriores que el modelo todavía no vio
+function parchesActivos() {
+  const i = info.parches.findIndex(p => p.nombre === $("parche").value);
+  return info.parches.filter((p, k) => k === i || (k > i && i >= 0 && !p.visto));
+}
+
+function dibujarParche() {
+  const activos = parchesActivos(), nuevos = activos.filter(p => !p.visto).map(p => p.nombre);
+  if (!activos.length) {
+    $("cambios").replaceChildren(crear("p", "Faltan las notas de parche: corré src/parches.py tabla.", "nota"));
+    return;
+  }
+  const partes = [crear("p", nuevos.length
+    ? `Todavía no hay partidos de ${nuevos.length > 1 ? "los parches" : "el parche"} ${nuevos.reverse().join(", ")} en los datos: el modelo no sabe cómo cambió el juego. Tomá sus porcentajes con más cuidado.`
+    : "El modelo ya conoce partidos de este parche.", "nota")];
+  for (const [cambio, [signo, titulo]] of Object.entries(CAMBIOS)) {
+    const hay = activos.flatMap(p => p.cambios.filter(c => c.cambio === cambio).map(c => [c, p.nombre]));
+    if (!hay.length) continue;
+    hay.sort((a, b) => a[0].campeon.localeCompare(b[0].campeon));
+    const caja = crear("div", null, "cambios");
+    caja.append(...hay.map(([c, p]) => {
+      const d = crear("details"), ul = crear("ul");
+      ul.append(...(c.detalle || "Sin valores numéricos en las notas").split("\n").map(l => crear("li", l.replace(" | ", ": "))));
+      d.append(crear("summary", activos.length > 1 ? `${c.campeon} ${p}` : c.campeon), ul);
+      return d;
+    }));
+    partes.push(crear("h3", `${signo} ${titulo} (${hay.length})`), caja);
+  }
+  partes.push(crear("p", "Fuente: notas oficiales de Riot. Si es mejora o no se deduce de los números. El modelo no usa estos cambios.", "nota"));
+  $("cambios").replaceChildren(...partes);
+}
+
+function dibujarTop() {
+  const activos = parchesActivos();
+  $("top").replaceChildren(...ranking.slice(0, 5).map((r, i) => {
+    const li = crear("li"), b = crear("button"), pista = crear("div"), barra = crear("div", null, "barra");
+    barra.style.width = Math.max(2, 100 * r.chance / ranking[0].chance) + "%";
+    pista.append(barra);
+    const quien = crear("span");
+    quien.append(crear("b", r.campeon), crear("span", info.puestos[r.campeon].map(p => NOMBRES[p]).join(" / "), "roles"));
+    b.append(crear("span", i + 1), quien, pista, crear("span", pct(r.chance), "chance"));
+    const porque = crear("span", null, "porque");
+    for (const p of activos) for (const c of p.cambios) if (c.campeon === r.campeon)
+      porque.append(crear("span", `${CAMBIOS[c.cambio][0]} ${{ mejora: "mejorado", empeora: "empeorado", ajuste: "ajustado" }[c.cambio]} en ${p.nombre}`, "cambio"));
+    if (r.razones.length) {
+      const t = r.razones.map(x => x.texto).join(" · ");
+      porque.append(t[0].toUpperCase() + t.slice(1));
+    }
+    if (porque.hasChildNodes()) b.append(porque);
+    b.onclick = () => elegir(r.campeon);
+    li.append(b);
+    return li;
+  }));
+}
+
 function dibujarLista() {
   const q = simple($("buscar").value);
-  const hay = ranking.map(r => r.campeon).filter(c => simple(c).includes(q)).sort();
-  // Primero los que empiezan con lo escrito
-  hay.sort((a, b) => simple(b).startsWith(q) - simple(a).startsWith(q));
-  $("lista").replaceChildren(...hay.map(c => {
+  const hay = ranking.map(r => r.campeon).filter(c => simple(c).includes(q) && (!filtro || info.puestos[c].includes(filtro))).sort();
+  const boton = c => {
     const b = crear("button", c);
     b.onclick = () => elegir(c);
     return b;
-  }));
+  };
+  for (const b of $("filtros").children) b.setAttribute("aria-pressed", b.dataset.rol === filtro);
+  if (q || filtro) {
+    // Primero los que empiezan con lo escrito
+    hay.sort((a, b) => simple(b).startsWith(q) - simple(a).startsWith(q));
+    $("lista").replaceChildren(...hay.map(boton));
+  } else {
+    $("lista").replaceChildren(...info.roles.flatMap(rol => {
+      const propios = hay.filter(c => info.puestos[c][0] === rol);
+      return propios.length ? [crear("h4", NOMBRES[rol]), ...propios.map(boton)] : [];
+    }));
+  }
 }
 
 async function actualizar() {
   const n = estado.campeones.length, completo = n === 20, mio = ++pedido;
-  for (const lado of ["blue", "red"]) { dibujarLado(lado); dibujarTitulares(lado); }
+  for (const lado of ["blue", "red"]) dibujarBans(lado);
+  dibujarAcierto();
   dibujarPlan(mio);
   $("deshacer").disabled = !n;
   $("siguiente").disabled = !completo || estado.previos.length >= 4;
@@ -232,19 +394,7 @@ async function actualizar() {
     return;
   }
   ranking = datos.ranking;
-  $("top").replaceChildren(...ranking.slice(0, 5).map((r, i) => {
-    const li = crear("li"), b = crear("button"), pista = crear("div"), barra = crear("div", null, "barra");
-    barra.style.width = Math.max(2, 100 * r.chance / ranking[0].chance) + "%";
-    pista.append(barra);
-    b.append(crear("span", i + 1), crear("b", r.campeon), pista, crear("span", pct(r.chance), "chance"));
-    if (r.razones.length) {
-      const t = r.razones.map(x => x.texto).join(" · ");
-      b.append(crear("span", t[0].toUpperCase() + t.slice(1), "porque"));
-    }
-    b.onclick = () => elegir(r.campeon);
-    li.append(b);
-    return li;
-  }));
+  dibujarTop();
   const cinco = ranking.slice(0, 5).reduce((s, r) => s + r.chance, 0);
   $("suma").textContent = `Entre los 5 suman ${pct(cinco)}. El resto se reparte entre los otros ${ranking.length - 5}.`;
   dibujarLista();
@@ -252,8 +402,10 @@ async function actualizar() {
 
 function elegir(c) {
   if (!ranking.some(r => r.campeon === c)) return;
+  estado.lugares.push(ranking.findIndex(r => r.campeon === c) + 1);
   estado.campeones.push(c);
   $("buscar").value = "";
+  filtro = "";
   actualizar();
 }
 
@@ -282,7 +434,7 @@ async function iniciar() {
   $("rojo").selectedIndex = 1;
   $("liga").append(...info.ligas.map(l => new Option(l, l)));
   proponerTorneo();
-  $("datos").textContent = `El modelo conoce partidos hasta el ${info.hasta}. Los titulares son los del último game de cada equipo: cambialos si hace falta. Los porcentajes son la chance que el modelo le da a cada campeón en ese turno.`;
+  $("datos").textContent = `El modelo conoce partidos hasta el ${info.hasta}. Los titulares son los del último game de cada equipo: cambialos si hace falta. Las posiciones de los campeones se deducen: si una está mal, cambiala en su lista. Los porcentajes son la chance que el modelo le da a cada campeón en ese turno.`;
 
   for (const id of ["azul", "rojo"]) $(id).onchange = () => { proponerTorneo(); actualizar(); };
   for (const id of ["abre", "liga", "fearless"]) $(id).onchange = actualizar;
@@ -291,14 +443,31 @@ async function iniciar() {
   $("buscar").onkeydown = e => {
     if (e.key === "Enter" && $("buscar").value) $("lista").firstChild?.click();
   };
-  $("deshacer").onclick = () => { estado.campeones.pop(); actualizar(); };
+  $("deshacer").onclick = () => {
+    delete estado.puestos[estado.campeones.pop()];
+    estado.lugares.pop();
+    actualizar();
+  };
   $("siguiente").onclick = () => {
     const { azul, rojo, abre, campeones } = borrador();
     estado.previos.push({ azul, rojo, abre, campeones });
-    estado.campeones = [];
+    estado.lugaresPrevios.push(estado.lugares);
+    Object.assign(estado, { campeones: [], lugares: [], puestos: {} });
     actualizar();
   };
-  $("nueva").onclick = () => { estado.campeones = []; estado.previos = []; actualizar(); };
+  $("nueva").onclick = () => {
+    Object.assign(estado, { campeones: [], previos: [], lugares: [], lugaresPrevios: [], puestos: {} });
+    actualizar();
+  };
+  $("filtros").append(...[["", "Todos"], ...info.roles.map(r => [r, NOMBRES[r]])].map(([rol, texto]) => {
+    const b = crear("button", texto);
+    b.dataset.rol = rol;
+    b.onclick = () => { filtro = rol; dibujarLista(); };
+    return b;
+  }));
+  $("parche").append(...info.parches.map(p => new Option(p.nombre, p.nombre)));
+  $("parche").onchange = () => { dibujarParche(); dibujarTop(); };
+  dibujarParche();
   actualizar();
 }
 iniciar().catch(() => { $("datos").textContent = "No se pudo cargar. Fijate que el programa siga abierto y recargá la página."; });

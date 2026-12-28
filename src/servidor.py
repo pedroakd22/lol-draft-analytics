@@ -17,12 +17,14 @@ from cliente import RAIZ
 from explicar import Historial, aportes, razones
 from features import fase
 from jugadores import TABLA, ConJugadores
-from plan import Planes
+from parches import TABLA_PARCHES, numero
+from plan import ROLES, Planes
 from probar_draft import ORDEN_EQUIPOS, ORDEN_TIPOS
 
 PUERTO = 8765
 PAGINA = Path(__file__).with_name("pagina.html")
 MODELO = RAIZ / "modelos" / "modelo_jugadores.joblib"
+PARCHES = 8          # cuántos parches se pueden elegir en la página
 PRIMEROS = 5         # a cuántos campeones se les explica la predicción
 EN_VIVO = "en vivo"  # nombre del game que se está cargando en la página
 
@@ -53,7 +55,8 @@ class Predictor:
         ligas = actual[~actual["liga"].isin(internacional)].groupby("equipo_id")["liga"].last()
         # Titulares: los 5 del último game de cada equipo
         ultimo = actual.groupby("equipo_id")["game_id"].last()
-        titulares = {e: [j for j, _ in self.memoria.planteles[g][e]] for e, g in ultimo.items()}
+        titulares = {e: self.planes.roles.ordenar([j for j, _ in self.memoria.planteles[g][e]])
+                     for e, g in ultimo.items()}
         self.equipos = sorted(
             ({"id": i, "nombre": n, "liga": ligas.get(i, "Worlds"), "titulares": titulares[i]}
              for i, n in nombres.items()),
@@ -68,6 +71,18 @@ class Predictor:
             key=lambda j: j["nombre"].lower())
         self.ligas = sorted(actual["liga"].unique())
         self.hasta = pasado["dia"].max().strftime("%d/%m/%Y")
+        self.puestos = {c: self.planes.roles.puestos(c) for c in self.campeones}
+        self.parches = self._parches(max(pasado["parche"].dropna().unique(), key=numero))
+
+    def _parches(self, ultimo):
+        """Cambios de los últimos parches. Sirven para leer el draft: el modelo no los usa."""
+        if not TABLA_PARCHES.exists():
+            return []
+        t = pd.read_parquet(TABLA_PARCHES)
+        # Riot los llama por el año (26.4) y GRID con la numeración vieja (16.4)
+        return [{"nombre": f"{numero(p)[0] + 10}.{numero(p)[1]}", "visto": numero(p) <= numero(ultimo),
+                 "cambios": t.loc[t["parche"] == p, ["campeon", "cambio", "detalle"]].to_dict("records")}
+                for p in sorted(t["parche"].unique(), key=numero, reverse=True)[:PARCHES]]
 
     def _tabla(self, draft, campeones, bloqueados):
         """Escribe el draft con las mismas columnas que la tabla de entrenamiento."""
@@ -135,13 +150,20 @@ class Predictor:
         return {"tipo": tipo, "ranking": ranking}
 
     def plan(self, d):
-        """Duplas, prioridad y estilo de los picks de cada lado. No usa el modelo."""
+        """Posición de cada pick y duplas, prioridad y estilo de cada lado. No usa el modelo."""
         self._validar(d, maximo=20)
         t = self._tabla({**d, "game": 1}, d["campeones"], ())
         nombres = {e["id"]: e["nombre"] for e in self.equipos}
-        return {lado: self.planes.describir(d[clave], nombres[d[clave]], list(
-                    t.loc[(t["tipo"] == "pick") & (t["lado"] == lado), "campeon"]))
-                for lado, clave in (("blue", "azul"), ("red", "rojo"))}
+        fijos = d["puestos"]
+        if not set(fijos.values()) <= set(ROLES):
+            raise ValueError("Posición desconocida")
+        salida = {}
+        for lado, clave in (("blue", "azul"), ("red", "rojo")):
+            picks = list(t.loc[(t["tipo"] == "pick") & (t["lado"] == lado), "campeon"])
+            puestos, _ = self.planes.roles.repartir(picks, fijos) if picks else ([], [])
+            salida[lado] = {"puestos": dict(zip(puestos, picks)),
+                            "lineas": self.planes.describir(d[clave], nombres[d[clave]], picks, fijos)}
+        return salida
 
     def _describir(self, d, g, previos, n):
         """Lo que hace falta para contar con palabras las razones del turno `n`."""
@@ -186,7 +208,8 @@ class Pedido(BaseHTTPRequestHandler):
         elif self.path == "/api/inicio":
             self._responder(200, {
                 "equipos": p.equipos, "jugadores": p.jugadores, "ligas": p.ligas, "campeones": p.campeones,
-                "orden_equipos": ORDEN_EQUIPOS, "orden_tipos": ORDEN_TIPOS, "hasta": p.hasta})
+                "orden_equipos": ORDEN_EQUIPOS, "orden_tipos": ORDEN_TIPOS, "hasta": p.hasta,
+                "roles": ROLES, "puestos": p.puestos, "parches": p.parches})
         else:
             self._responder(404, {"error": "No existe"})
 

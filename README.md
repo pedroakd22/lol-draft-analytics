@@ -94,12 +94,32 @@ calcula `src/plan.py` contando partidos de 2026.
   (303 games juntos).
 - **Prioridad:** si el equipo aseguró la botlane en sus 3 primeros picks (42 % de los
   drafts) o la dejó para el final (23 %). GRID no informa la posición de cada jugador, así
-  que se deduce: cada equipo tiene una persona por puesto, y cada una repite el suyo.
+  que se deduce: cada equipo tiene una persona por puesto, y cada una repite el suyo. En 1.552
+  drafts de equipo desde agosto de 2026, el 98 % de los campeones quedó en su posición.
 - **Estilo:** campeones para pelear juntos, proteger al tirador, atrapar, desgastar o dividir
   el mapa. Es una clasificación hecha a mano.
 - **Qué se comprobó:** las cuentas de 266 duplas coinciden con los datos crudos. El estilo,
   en cambio, **no mostró un patrón**: salvo desgaste (2,8 % contra 2,2 %), ninguno aparece más
   que en drafts mezclados al azar. Describe a los campeones, no prueba un plan.
+
+## ¿Ayudan las notas de parche?
+
+No de forma medible. `src/parches.py` lee las notas oficiales de Riot desde 2024 (72 parches) y
+deduce de los números si cada campeón mejoró o empeoró. Con eso se entrenó una variante del
+modelo que además sabe qué cambios todavía no se reflejan en los partidos:
+
+| Top-5 | Sin parches | Con parches | Cambio, rango 95 % |
+|---|---|---|---|
+| Picks, junio y julio de 2026 | 57,1 % | 57,5 % | -0,4 a 1,1 puntos |
+| Bans, junio y julio de 2026 | 61,3 % | 60,9 % | -1,2 a 0,5 puntos |
+| Picks, inicio de temporada 2026 | 59,6 % | 59,5 % | -0,6 a 0,4 puntos |
+| Bans, inicio de temporada 2026 | 59,9 % | 60,2 % | -0,3 a 0,8 puntos |
+
+- **Qué se hizo:** el modelo quedó igual. La página muestra los cambios como contexto y avisa
+  cuando todavía no hay partidos de un parche.
+- **Qué se comprobó:** en 527 casos donde el resumen de Riot es claro, la lectura automática
+  coincide en el 91 %. En 4 casos salió al revés y los demás quedaron como "ajuste".
+- **Límite:** no incluye objetos, runas ni correcciones entre parches.
 
 ## ¿El draft predice quién gana?
 
@@ -159,6 +179,9 @@ Copiar `.env.example` como `.env`, completar la key propia de GRID y después:
 .venv\Scripts\python.exe src\ganador.py validar
 .venv\Scripts\python.exe src\ganador.py test
 .venv\Scripts\python.exe src\plan.py
+.venv\Scripts\python.exe src\parches.py tabla
+.venv\Scripts\python.exe src\parches.py validar
+.venv\Scripts\python.exe src\parches.py temporada
 .venv\Scripts\python.exe src\graficos.py
 .venv\Scripts\python.exe src\ejemplo.py 3012978 1
 ```
@@ -173,8 +196,9 @@ Requiere haber corrido los pasos anteriores.
 
 Cuando diga "Listo", abrir http://localhost:8765. La página muestra el top-5 en cada
 turno con sus porcentajes y razones, describe el plan de cada draft, recuerda los campeones
-usados en la serie y permite cambiar los titulares. Funciona solo en la computadora donde se
-corre.
+usados en la serie y permite cambiar los titulares. Ordena los picks por posición y, a medida
+que se carga el draft, cuenta el acierto del modelo. Con partidos que el modelo ya conoce, ese
+acierto sale más alto que el real. Funciona solo en la computadora donde se corre.
 
 ## Estructura
 
