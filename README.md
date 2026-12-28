@@ -6,13 +6,23 @@
 Este proyecto predice el próximo pick o ban de un draft, con datos oficiales de GRID
 (Riot Open Access) y un modelo de machine learning en Python.
 
-![Página del predictor con un draft de T1 contra Bilibili Gaming en el turno 20](graficos/pagina.png)
+![Un draft de Worlds 2026 turno por turno: qué esperaba el modelo y qué eligió cada equipo](graficos/draft.gif)
+
+*Bilibili Gaming contra T1, Worlds 2026. En cada turno, las 5 opciones del modelo y lo que salió de verdad.
+El modelo se entrenó con partidos anteriores y solo usa lo que se sabía ese día. Acá acertó 13 de 20 turnos;
+el promedio es 12.*
 
 **Official Riot Esports Data powered by GRID**
 · *lol-draft-analytics and any product on it are not endorsed or sponsored by Riot Games or GRID.*
 
-*La página local con un draft de Worlds 2026. Es un ejemplo de uso, no una prueba de acierto:
-el historial del modelo ya incluye ese game.*
+### Por dónde empezar
+
+| Si querés ver… | Está en |
+|---|---|
+| El proyecto contado paso a paso, con código y gráficos | **[Notebook](notebooks/recorrido.ipynb)** (se lee acá, sin instalar nada) |
+| Qué hace el modelo, con qué datos y dónde falla | **[Ficha del modelo](docs/ficha_modelo.md)** |
+| Qué salió mal y qué aprendí | **[Obstáculos y aprendizajes](docs/obstaculos.md)** |
+| El código | [`src/`](src), [`sql/`](sql) y [`tests/`](tests) |
 
 ## En 30 segundos
 
@@ -27,11 +37,6 @@ el historial del modelo ya incluye ese game.*
 **Qué hay detrás:** cliente GraphQL con límite de pedidos y descarga que se puede retomar,
 controles de calidad de los datos, validación temporal (entrenar con el pasado, medir en el
 futuro), chequeos de que no se use información del futuro y una página web para probarlo.
-
-Las pruebas que no dieron resultado, los límites y los problemas del camino están en
-**[Obstáculos y aprendizajes](docs/obstaculos.md)**. Qué hace el modelo, con qué datos y dónde falla,
-en la **[Ficha del modelo](docs/ficha_modelo.md)**. El proyecto contado paso a paso, con código y gráficos,
-en el **[notebook](notebooks/recorrido.ipynb)**.
 
 ## Resultados
 
@@ -59,6 +64,21 @@ Medido en 776 games desde agosto de 2026, posteriores a todo el entrenamiento:
 ![Modelo contra baseline](graficos/5_modelo_contra_baseline.png)
 
 ## Qué muestra la página
+
+La página corre en la computadora, no está publicada en internet. Así se ve:
+
+**Predecir un draft.** Las 5 opciones más probables, con el motivo de cada una.
+
+![Predictor con un draft de Bilibili Gaming contra T1 en el turno 20](graficos/pagina.png)
+
+*Es un ejemplo de uso, no una prueba de acierto: el historial del modelo ya incluye ese game.*
+
+**Estudiar a un equipo.** Qué le banean, qué juega cada titular y qué duplas repite.
+
+![Fichas de Gen.G y T1](graficos/equipos.png)
+
+<details>
+<summary><b>Todo lo que hace, en detalle</b></summary>
 
 - **Chance de cada campeón.** Los porcentajes se comprobaron con `src/calibrar.py`: cuando el
   modelo le dio a un pick entre 20 y 30 %, salió el 23 % de las veces; en bans, el 24 %.
@@ -92,24 +112,20 @@ Medido en 776 games desde agosto de 2026, posteriores a todo el entrenamiento:
 - **Acierto en vivo.** Cuenta cuántas veces acierta mientras se carga un draft. Con partidos que
   el modelo ya conoce, sale más alto que el real.
 
-## Uso de los datos
-
-**Official Riot Esports Data powered by GRID**
-
-lol-draft-analytics and any product on it are not endorsed or sponsored by Riot Games or GRID.
-
-lol-draft-analytics was created under Riot Games' "Legal Jibber Jabber" policy using assets owned
-by Riot Games. Riot Games does not endorse or sponsor this project.
-
-Proyecto personal y académico, **estrictamente no comercial**, y **sin ninguna relación con
-apuestas**. Los datos descargados y los modelos entrenados no se publican en este repositorio.
-Las imágenes de campeones son de Riot Games (Data Dragon).
+</details>
 
 ## Stack
 
 Python, SQL (DuckDB), requests, pandas, numpy, scikit-learn, matplotlib, seaborn y pytest.
 
 ## Cómo correrlo (Windows)
+
+Hace falta una key propia de GRID y descargar los datos: no se publican acá.
+
+<details>
+<summary><b>Instalación, comandos y tests</b></summary>
+
+### Instalar y armar los datos
 
 ```powershell
 python -m venv .venv
@@ -147,7 +163,7 @@ Copiar `.env.example` como `.env`, completar la key propia de GRID y después:
 .venv\Scripts\python.exe src\ejemplo.py 3012978 1
 ```
 
-## Probarlo con un draft
+### Probarlo con un draft
 
 Requiere haber corrido los pasos anteriores.
 
@@ -158,7 +174,7 @@ Requiere haber corrido los pasos anteriores.
 Cuando diga "Listo", abrir http://localhost:8765. Funciona solo en la computadora donde se corre.
 Los retratos se cargan del sitio de imágenes de Riot: sin internet, se ven las iniciales.
 
-## Abrir el notebook
+### Abrir el notebook
 
 En GitHub se lee sin instalar nada. Para correrlo hacen falta los datos y los modelos:
 
@@ -167,7 +183,7 @@ En GitHub se lee sin instalar nada. Para correrlo hacen falta los datos y los mo
 .venv\Scripts\python.exe -m jupyter lab notebooks\recorrido.ipynb
 ```
 
-## Tests
+### Tests
 
 ```powershell
 .venv\Scripts\python.exe -m pytest tests
@@ -178,13 +194,28 @@ entre otras cosas, que el modelo no mire partidos ni turnos futuros, que no prop
 ya usados, que los drafts mal registrados queden afuera y que la página rechace drafts imposibles.
 GitHub los corre solo en cada subida.
 
+</details>
+
 ## Estructura
 
 - `src/`: código (cliente de la API, exploración, parseo y modelos)
 - `sql/`: consultas de las fichas y de la comparación de ligas
 - `data/raw/`: respuestas crudas de la API
 - `data/processed/`: tablas listas para analizar
-- `graficos/`: gráficos generados y captura de la página
+- `graficos/`: gráficos generados, capturas y GIF de la página
 - `tests/`: tests automáticos
 - `notebooks/`: recorrido por el proyecto, paso a paso
 - `docs/`: ficha del modelo, obstáculos y aprendizajes
+
+## Uso de los datos
+
+**Official Riot Esports Data powered by GRID**
+
+lol-draft-analytics and any product on it are not endorsed or sponsored by Riot Games or GRID.
+
+lol-draft-analytics was created under Riot Games' "Legal Jibber Jabber" policy using assets owned
+by Riot Games. Riot Games does not endorse or sponsor this project.
+
+Proyecto personal y académico, **estrictamente no comercial**, y **sin ninguna relación con
+apuestas**. Los datos descargados y los modelos entrenados no se publican en este repositorio.
+Las imágenes de campeones son de Riot Games (Data Dragon).
