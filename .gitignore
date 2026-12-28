@@ -12,6 +12,7 @@ data/processed/*
 # Python
 .venv/
 __pycache__/
+.pytest_cache/
 .ipynb_checkpoints/
 
 # Modelo entrenado (se regenera con modelo.py)

@@ -1,5 +1,7 @@
 # lol-draft-analytics
 
+[![Tests](https://github.com/pedroakd22/lol-draft-analytics/actions/workflows/tests.yml/badge.svg)](https://github.com/pedroakd22/lol-draft-analytics/actions/workflows/tests.yml)
+
 **¿Se puede anticipar qué campeón va a elegir un equipo profesional de League of Legends?**
 Este proyecto predice el próximo pick o ban de un draft, con datos oficiales de GRID
 (Riot Open Access) y un modelo de machine learning en Python.
@@ -88,7 +90,7 @@ Las imágenes de campeones son de Riot Games (Data Dragon).
 
 ## Stack
 
-Python, requests, pandas, numpy, scikit-learn, matplotlib y seaborn.
+Python, requests, pandas, numpy, scikit-learn, matplotlib, seaborn y pytest.
 
 ## Cómo correrlo (Windows)
 
@@ -133,10 +135,22 @@ Requiere haber corrido los pasos anteriores.
 Cuando diga "Listo", abrir http://localhost:8765. Funciona solo en la computadora donde se corre.
 Los retratos se cargan del sitio de imágenes de Riot: sin internet, se ven las iniciales.
 
+## Tests
+
+```powershell
+.venv\Scripts\python.exe -m pytest tests
+```
+
+Tardan segundos y usan drafts inventados: no hace falta la key ni descargar nada. Comprueban,
+entre otras cosas, que el modelo no mire partidos ni turnos futuros, que no proponga campeones
+ya usados, que los drafts mal registrados queden afuera y que la página rechace drafts imposibles.
+GitHub los corre solo en cada subida.
+
 ## Estructura
 
 - `src/`: código (cliente de la API, exploración, parseo y modelos)
 - `data/raw/`: respuestas crudas de la API
 - `data/processed/`: tablas listas para analizar
 - `graficos/`: gráficos generados y captura de la página
+- `tests/`: tests automáticos
 - `docs/`: obstáculos y aprendizajes
