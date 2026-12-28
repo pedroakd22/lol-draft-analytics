@@ -70,6 +70,9 @@ Medido en 776 games desde agosto de 2026, posteriores a todo el entrenamiento:
 - **Chance de ganar de cada equipo.** Sale de `src/ganador.py`, con la fuerza de los equipos (Elo),
   la experiencia de los titulares y la serie. Acierta el 61 % de los games. No cambia con el
   draft; el porqué está en [Obstáculos y aprendizajes](docs/obstaculos.md).
+- **Partidos jugados, turno por turno.** Los 776 games desde agosto de 2026: qué esperaba el modelo
+  en cada turno, qué salió y qué fue lo más inesperado. El modelo se entrenó con partidos
+  anteriores y en cada game usa solo lo que se sabía ese día (`src/repeticion.py`).
 - **Ficha de cada equipo** (pestaña "Equipos y ligas"). Bans de respeto, jugadores, duplas y qué posición elige primero,
   comparado con su liga. Son consultas SQL (`sql/`) sobre los partidos del año, sin el modelo.
   Los bans que llamaban la atención en la primera mitad de 2026 siguieron pasando 1,7 veces
@@ -132,6 +135,7 @@ Copiar `.env.example` como `.env`, completar la key propia de GRID y después:
 .venv\Scripts\python.exe src\fichas.py tabla
 .venv\Scripts\python.exe src\fichas.py comprobar
 .venv\Scripts\python.exe src\ligas.py tabla
+.venv\Scripts\python.exe src\repeticion.py tabla
 .venv\Scripts\python.exe src\ligas.py comprobar
 .venv\Scripts\python.exe src\parches.py tabla
 .venv\Scripts\python.exe src\parches.py validar

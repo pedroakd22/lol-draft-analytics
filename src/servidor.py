@@ -23,6 +23,7 @@ from ligas import INTERNACIONALES, fuerza_de_ligas, leer_ligas
 from parches import TABLA_PARCHES, numero
 from plan import ROLES, Planes
 from probar_draft import ORDEN_EQUIPOS, ORDEN_TIPOS
+from repeticion import SALIDA as REPETICION
 
 PUERTO = 8765
 PAGINA = Path(__file__).with_name("pagina.html")
@@ -239,6 +240,11 @@ class Pedido(BaseHTTPRequestHandler):
                 "orden_equipos": ORDEN_EQUIPOS, "orden_tipos": ORDEN_TIPOS, "hasta": p.hasta, "anio": p.anio,
                 "roles": ROLES, "puestos": p.puestos, "parches": p.parches, "fichas": p.fichas,
                 "comparacion": p.comparacion})
+        elif self.path == "/api/partidos":  # se pide recién al abrir la pestaña: pesa 3 MB
+            if REPETICION.exists():
+                self._responder(200, REPETICION.read_bytes())
+            else:
+                self._responder(404, {"error": "Faltan los partidos: corré src/repeticion.py tabla"})
         else:
             self._responder(404, {"error": "No existe"})
 

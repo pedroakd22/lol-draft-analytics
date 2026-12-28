@@ -64,12 +64,12 @@ button:disabled { opacity: .45; cursor: default; }
 #turno { font-size: 24px; text-wrap: balance; }
 #marcador { color: var(--gris); margin-top: 2px; }
 #marcador b { color: var(--oro); font: 600 24px var(--titulos); }
-#linea { grid-column: 1 / -1; display: flex; align-items: end; gap: 3px; height: 18px; }
-#linea span { flex: 1; height: 10px; border-radius: 2px; background: color-mix(in srgb, var(--lado) 16%, var(--alto)); }
-#linea .pick { height: 18px; } #linea .corte { margin-left: 10px; }
-#linea .fallo { background: color-mix(in srgb, var(--lado) 45%, var(--alto)); }
-#linea .acierto { background: var(--lado); }
-#linea .ahora { background: var(--tinta); animation: latir 1.6s ease-in-out infinite; }
+.linea { grid-column: 1 / -1; display: flex; align-items: end; gap: 3px; height: 18px; }
+.linea span { flex: 1; height: 10px; border-radius: 2px; background: color-mix(in srgb, var(--lado) 16%, var(--alto)); }
+.linea .pick { height: 18px; } .linea .corte { margin-left: 10px; }
+.linea .fallo { background: color-mix(in srgb, var(--lado) 45%, var(--alto)); }
+.linea .acierto { background: var(--lado); }
+.linea .ahora { background: var(--tinta); animation: latir 1.6s ease-in-out infinite; }
 @keyframes latir { 50% { opacity: .45; } }
 
 .balance { padding: 0 4px; margin-top: -8px; } .equipo.red .balance { text-align: right; }
@@ -176,18 +176,40 @@ td small { color: var(--gris); }
 .pestanas button { border-color: transparent; background: none; color: var(--gris); border-radius: 6px 6px 0 0; border-bottom: 2px solid transparent; }
 .pestanas [aria-selected=true] { color: var(--tinta); border-bottom-color: var(--oro); }
 #pestana-equipos .abajo { margin-top: 0; }
+/* Partidos jugados */
+.elegir-partido { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; margin-bottom: 16px; }
+.elegir-partido label { display: grid; gap: 4px; min-width: 0; color: var(--gris); font-size: 13px; }
+.elegir-partido select { max-width: 100%; color: var(--tinta); font-size: 15px; }
+.games { display: flex; flex-wrap: wrap; gap: 6px; } .games [aria-pressed=true] { background: var(--tinta); color: var(--fondo); border-color: var(--tinta); }
+.equipo .nombre { font: 600 28px/1.2 var(--titulos); font-stretch: condensed; color: var(--lado); overflow-wrap: anywhere; }
+.equipo.red .nombre { text-align: right; }
+#r-linea span { cursor: pointer; } #r-linea .ahora { animation: none; outline: 2px solid var(--tinta); outline-offset: 2px; background: var(--lado); }
+#r-linea .ahora.fallo { background: color-mix(in srgb, var(--lado) 45%, var(--alto)); }
+.puesto b { font: 600 21px/1.25 var(--titulos); font-stretch: condensed; } .puesto .quien { font-size: 13px; }
+.pasos { justify-content: center; margin-top: 10px; }
+.centro { display: grid; gap: 14px; }
+.salio { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 2px 14px; align-items: center; }
+.salio .cara { width: 76px; } .salio b { display: block; font: 600 30px/1.2 var(--titulos); font-stretch: condensed; }
+.salio .acierto { color: var(--oro); font-weight: 600; }
+.esperados { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.esperados li { position: relative; overflow: hidden; display: grid; grid-template-columns: 1.4em 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 6px 12px 9px 10px; border: 1px solid transparent; border-radius: 8px; background: var(--alto); }
+.esperados .cara { width: 44px; } .esperados b { font: 600 20px/1.2 var(--titulos); } .esperados .chance { font: 600 22px var(--titulos); font-variant-numeric: tabular-nums; }
+.esperados .barra { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--lado); }
+.esperados .es { border-color: var(--oro); } .esperados small { display: block; color: var(--oro); font-size: 13px; }
+.sorpresas { display: grid; gap: 6px; margin-top: 12px; }
+.sorpresas button { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 12px; align-items: center; text-align: left; } .sorpresas .cara { width: 38px; font-size: 12px; } .sorpresas b { display: block; }
 footer { margin-top: 20px; } footer p { max-width: 90ch; margin: 0 0 6px; }
 
 @media (max-width: 1080px) { .tablero { grid-template-columns: 230px minmax(0, 1fr) 230px; } }
 @media (max-width: 860px) {
   main { padding: 12px 12px 24px; } .barra-alta { flex-wrap: wrap; } .pestanas { margin-left: 0; }
   .marcador { grid-template-columns: 1fr 1fr; gap: 12px; }
-  .momento { grid-column: 1 / -1; order: 2; } #linea { order: 3; } #ganador { order: 1; }
-  .equipo select { font-size: 21px; }
+  .momento { grid-column: 1 / -1; order: 2; } .linea { order: 3; } #ganador { order: 1; }
+  .equipo select, .equipo .nombre { font-size: 21px; }
   .bans { gap: 4px; } .ban .cara { width: clamp(28px, 7.6vw, 44px); }
   .tablero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
   .lateral h2 { display: block; }
-  #centro { grid-column: 1 / -1; order: -1; }
+  #centro, .centro { grid-column: 1 / -1; order: -1; }
   .abajo, .ligas { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 }
 @media (max-width: 480px) {
@@ -207,6 +229,7 @@ footer { margin-top: 20px; } footer p { max-width: 90ch; margin: 0 0 6px; }
       <div class="nota" lang="en">Official Riot Esports Data powered by GRID</div></div>
     <div class="pestanas" role="tablist" aria-label="Secciones">
       <button role="tab" id="ver-draft" aria-controls="pestana-draft" aria-selected="true">Draft</button>
+      <button role="tab" id="ver-partidos" aria-controls="pestana-partidos" aria-selected="false">Partidos jugados</button>
       <button role="tab" id="ver-equipos" aria-controls="pestana-equipos" aria-selected="false">Equipos y ligas</button>
     </div>
     <details id="opciones">
@@ -233,7 +256,7 @@ footer { margin-top: 20px; } footer p { max-width: 90ch; margin: 0 0 6px; }
     </div>
     <div class="equipo red"><select id="rojo" aria-label="Equipo del lado rojo"></select><div class="nota balance" id="balance-red"></div><div class="bans" id="bans-red"></div></div>
     <div id="ganador" hidden></div>
-    <div id="linea" role="img" title="Los 20 turnos. Color pleno: el modelo lo tenía entre sus 5 primeros"></div>
+    <div id="linea" class="linea" role="img" title="Los 20 turnos. Color pleno: el modelo lo tenía entre sus 5 primeros"></div>
   </section>
 
   <div class="tablero">
@@ -269,6 +292,38 @@ footer { margin-top: 20px; } footer p { max-width: 90ch; margin: 0 0 6px; }
       <select id="parche" aria-label="Parche"></select></div><div id="cambios"></div></section>
   </div>
 
+  </div>
+
+  <div id="pestana-partidos" role="tabpanel" aria-labelledby="ver-partidos" hidden>
+  <p class="nota" id="r-aviso" role="status">Cargando partidos…</p>
+  <div id="r-todo" hidden>
+  <div class="elegir-partido">
+    <label>Torneo <select id="r-torneo"></select></label>
+    <label>Equipo <select id="r-equipo"></select></label>
+    <label>Serie <select id="r-serie"></select></label>
+    <div class="games" id="r-games" role="group" aria-label="Game de la serie"></div>
+  </div>
+  <section class="panel marcador" aria-label="Marcador del partido">
+    <div class="equipo blue"><div class="nombre" id="r-nombre-blue"></div><div class="bans" id="r-bans-blue"></div></div>
+    <div class="momento"><div class="nota" id="r-ganador"></div><h2 id="r-turno" aria-live="polite"></h2>
+      <div class="acciones pasos"><button id="r-antes" title="También con la flecha ←">Anterior</button><button id="r-despues" title="También con la flecha →">Siguiente</button></div></div>
+    <div class="equipo red"><div class="nombre" id="r-nombre-red"></div><div class="bans" id="r-bans-red"></div></div>
+    <div id="r-linea" class="linea" role="img"></div>
+  </section>
+  <div class="tablero">
+    <section class="lateral blue"><h2 id="r-nombre2-blue"></h2><div class="puestos" id="r-picks-blue"></div></section>
+    <section class="panel centro" id="r-centro">
+      <div class="salio" id="r-salio"></div>
+      <h3>Lo que esperaba el modelo</h3>
+      <ol class="esperados" id="r-esperados"></ol>
+    </section>
+    <section class="lateral red"><h2 id="r-nombre2-red"></h2><div class="puestos" id="r-picks-red"></div></section>
+  </div>
+  <div class="abajo">
+    <section class="panel"><h2>Lo que menos esperaba</h2><div class="sorpresas" id="r-sorpresas"></div></section>
+    <section class="panel"><h2>Acierto en este draft</h2><div id="r-acierto"></div></section>
+  </div>
+  </div>
   </div>
 
   <div id="pestana-equipos" role="tabpanel" aria-labelledby="ver-equipos" hidden>
@@ -735,13 +790,15 @@ function deshacer() {
   actualizar();
 }
 
+const PESTANAS = ["draft", "partidos", "equipos"];
 // El draft sigue cargado mientras se mira la otra pestaña
 function abrirPestana(cual) {
-  for (const p of ["draft", "equipos"]) {
+  for (const p of PESTANAS) {
     $("pestana-" + p).hidden = p !== cual;
     $("ver-" + p).setAttribute("aria-selected", p === cual);
   }
   $("opciones").hidden = cual !== "draft";
+  if (cual === "partidos") cargarPartidos();
 }
 
 // Todo el draft sin mouse. Las listas desplegables conservan sus propias teclas.
@@ -910,6 +967,152 @@ function dibujarComparacion() {
     crear("p", "En negrita, las diferencias difíciles de explicar por azar. Los campeones distintos se cuentan en el primer game de cada serie, con la misma cantidad de games por liga.", "nota"));
 }
 
+// Partidos ya jugados, turno por turno. Lo que esperaba el modelo viene calculado de antes
+// (src/repeticion.py), usando en cada partido solo lo que se sabía ese día.
+const rep = { series: null, serie: null, game: null, turno: 0 };
+
+async function cargarPartidos() {
+  if (rep.series) return;
+  rep.series = [];
+  try {
+    const r = await fetch("/api/partidos"), datos = await r.json();
+    if (!r.ok) throw new Error(datos.error);
+    rep.series = [...Map.groupBy(datos, g => g.serie).values()].reverse();  // la más nueva primero
+  } catch (e) {
+    rep.series = null;  // al volver a abrir la pestaña, se intenta de nuevo
+    $("r-aviso").textContent = e instanceof TypeError ? "No hay conexión con el programa. Fijate que siga abierto." : e.message;
+    return;
+  }
+  $("r-torneo").append(...new Set(rep.series.map(s => s[0].torneo)).values().map(t => new Option(t, t)));
+  $("r-torneo").onchange = () => { listarEquipos(); listarSeries(); };
+  $("r-equipo").onchange = listarSeries;
+  $("r-serie").onchange = () => abrirSerie(rep.series.find(s => s[0].serie === $("r-serie").value));
+  $("r-antes").onclick = () => irA(rep.turno - 1);
+  $("r-despues").onclick = () => irA(rep.turno + 1);
+  $("r-aviso").textContent = `${rep.series.length} series desde el ${rep.series.at(-1)[0].dia}. El modelo se entrenó con partidos anteriores, y en cada uno solo usa lo que se sabía ese día: así se ve cómo le hubiera ido en vivo.`;
+  $("r-todo").hidden = false;
+  listarEquipos();
+  listarSeries();
+}
+
+const delTorneo = () => rep.series.filter(s => s[0].torneo === $("r-torneo").value);
+
+function listarEquipos() {
+  const equipos = [...new Set(delTorneo().flatMap(s => Object.values(s[0].equipos)))].sort((a, b) => a.localeCompare(b));
+  $("r-equipo").replaceChildren(new Option("Todos", ""), ...equipos.map(e => new Option(e, e)));
+}
+
+// "T1 3 a 1 Gen.G". Si falta un game o un ganador en los datos, no se inventa el resultado.
+function tituloSerie(s) {
+  const [a, b] = Object.values(s[0].equipos), veces = e => s.filter(g => g.equipos[g.ganador] === e).length;
+  const completa = s.every((g, i) => g.game === i + 1 && g.ganador) && veces(a) !== veces(b);
+  return `${s[0].dia}: ${a} ${completa ? `${veces(a)} a ${veces(b)}` : "contra"} ${b}`;
+}
+
+function listarSeries() {
+  const equipo = $("r-equipo").value;
+  const hay = delTorneo().filter(s => !equipo || Object.values(s[0].equipos).includes(equipo));
+  $("r-serie").replaceChildren(...hay.map(s => new Option(tituloSerie(s), s[0].serie)));
+  abrirSerie(hay[0]);
+}
+
+function abrirSerie(s) {
+  rep.serie = s;
+  abrirGame(s[0]);
+}
+
+function abrirGame(g) {
+  rep.game = g;
+  $("r-games").replaceChildren(...rep.serie.map(x => {
+    const b = crear("button", `Game ${x.game}`);
+    b.setAttribute("aria-pressed", x === g);
+    b.onclick = () => { abrirGame(x); $("r-games").querySelector("[aria-pressed=true]").focus(); };
+    return b;
+  }));
+  const sorpresas = g.turnos.map((t, i) => [t, i]).sort((a, b) => a[0].chance - b[0].chance).slice(0, 3);
+  $("r-sorpresas").replaceChildren(...sorpresas.map(([t, i]) => {
+    const b = crear("button"), medio = crear("span");
+    medio.append(crear("b", t.campeon), crear("span", `Turno ${i + 1}, ${t.tipo} de ${g.equipos[t.lado]}. Era su opción ${t.lugar}.ª`, "nota"));
+    b.append(cara(t.campeon), medio, crear("span", pct(t.chance)));
+    b.onclick = () => { irA(i); $("r-turno").scrollIntoView({ block: "center" }); };
+    return b;
+  }));
+  const cuantos = tipo => {
+    const propios = g.turnos.filter(t => !tipo || t.tipo === tipo), si = propios.filter(t => t.lugar <= 5).length;
+    return `${si} de ${propios.length}`;
+  };
+  $("r-acierto").replaceChildren(
+    crear("p", `Entre sus 5 primeras opciones estaban ${cuantos("")}: ${cuantos("pick")} picks y ${cuantos("ban")} bans.`),
+    crear("p", "En los 776 games desde agosto, el promedio es 12 de 20. Un solo draft puede dar muy distinto.", "nota"));
+  irA(0);
+}
+
+function irA(turno) {
+  if (!rep.game || turno < 0 || turno > 19) return;
+  rep.turno = turno;
+  const g = rep.game, t = g.turnos[turno], equipo = g.equipos[t.lado];
+  for (const lado of ["blue", "red"]) {
+    $("r-nombre-" + lado).textContent = $("r-nombre2-" + lado).textContent = g.equipos[lado];
+    const propios = tipo => g.turnos.map((x, i) => ({ ...x, i, visto: i <= turno })).filter(x => x.lado === lado && x.tipo === tipo);
+    const lugar = x => {
+      const e = crear("span", x.visto ? `${x.lugar}.º` : "", "lugar" + (x.visto && x.lugar <= 5 ? " acierto" : ""));
+      e.title = x.visto ? `El modelo lo tenía ${x.lugar}.º` : "";
+      return e;
+    };
+    $("r-bans-" + lado).replaceChildren(...propios("ban").map(x => {
+      const caja = crear("div", null, "ban" + (x.i === turno ? " ahora" : ""));
+      caja.append(cara(x.visto && x.campeon), lugar(x));
+      caja.title = x.visto ? `${x.campeon}, baneado en el turno ${x.i + 1}` : `Ban del turno ${x.i + 1}`;
+      caja.setAttribute("role", "img");
+      caja.setAttribute("aria-label", caja.title);
+      return caja;
+    }));
+    $("r-picks-" + lado).replaceChildren(...propios("pick").map(x => {
+      const fila = crear("div", null, "puesto" + (x.visto ? " lleno" : "") + (x.i === turno ? " ahora nuevo" : ""));
+      const arriba = crear("div", null, "fila"), abajo = crear("div", null, "fila");
+      arriba.append(crear("span", `Turno ${x.i + 1}`, "rol"), lugar(x));
+      abajo.append(x.visto ? crear("b", x.campeon) : crear("span", "Sin elegir", "vacio"), crear("span", x.visto ? x.jugador : "", "quien"));
+      fila.append(...(x.visto ? arte(x.campeon) : []), arriba, abajo);
+      return fila;
+    }));
+  }
+  $("r-ganador").textContent = g.ganador ? `Ganó ${g.equipos[g.ganador]}` : "Sin ganador en los datos";
+  $("r-turno").textContent = `Turno ${turno + 1}: ${t.tipo} de ${equipo}`;
+  $("r-linea").setAttribute("aria-label", `Turno ${turno + 1} de 20`);
+  $("r-linea").replaceChildren(...g.turnos.map((x, i) => {
+    const s = crear("span", null, `${x.tipo} ${x.lado}`);
+    if (i && g.turnos[i - 1].tipo !== x.tipo) s.classList.add("corte");
+    if (i <= turno) s.classList.add(x.lugar <= 5 ? "acierto" : "fallo");
+    if (i === turno) s.classList.add("ahora");
+    s.title = `Turno ${i + 1}, ${x.tipo}`;
+    s.onclick = () => irA(i);
+    return s;
+  }));
+  const texto = crear("div"), entre = t.lugar <= 5;
+  texto.append(crear("span", `${equipo} ${t.tipo === "pick" ? "eligió" : "baneó"}`, "nota"), crear("b", t.campeon),
+    crear("span", (t.lugar === 1 ? "Era lo que más esperaba el modelo" : `Era su opción ${t.lugar}.ª`) + `, con ${pct(t.chance)}`, entre ? "acierto" : "nota"));
+  if (t.jugador) texto.append(crear("div", `Lo jugó ${t.jugador}`, "nota"));
+  $("r-salio").replaceChildren(cara(t.campeon), texto);
+  $("r-esperados").className = "esperados " + t.lado;
+  $("r-esperados").replaceChildren(...t.esperados.map(([c, p], i) => {
+    const li = crear("li", null, c === t.campeon ? "es" : ""), quien = crear("span"), barra = crear("span", null, "barra");
+    barra.style.width = Math.max(2, 100 * p / t.esperados[0][1]) + "%";
+    quien.append(crear("b", c), ...(c === t.campeon ? [crear("small", "Es lo que salió")] : []));
+    li.append(crear("span", i + 1, "nota"), cara(c), quien, crear("span", pct(p), "chance"), barra);
+    return li;
+  }));
+  $("r-antes").disabled = turno === 0;
+  $("r-despues").disabled = turno === 19;
+}
+
+function flechas(e) {
+  if ($("pestana-partidos").hidden || e.target.matches("select, input") || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+  const paso = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (!paso) return;
+  e.preventDefault();
+  irA(rep.turno + paso);
+}
+
 const gruposDeEquipos = () => [...Map.groupBy(info.equipos, e => e.liga)].map(([liga, equipos]) => {
   const g = crear("optgroup");
   g.label = liga;
@@ -932,11 +1135,12 @@ async function iniciar() {
   document.addEventListener("click", e => { if (!$("opciones").contains(e.target)) $("opciones").open = false; });
   $("buscar").oninput = () => { enterPendiente = false; dibujarLista(); };
   document.addEventListener("keydown", tecla);
-  for (const p of ["draft", "equipos"]) $("ver-" + p).onclick = () => {
-    history.replaceState(null, "", p === "draft" ? location.pathname : "#equipos");  // al recargar, sigue ahí
+  for (const p of PESTANAS) $("ver-" + p).onclick = () => {
+    history.replaceState(null, "", p === "draft" ? location.pathname : "#" + p);  // al recargar, sigue ahí
     abrirPestana(p);
   };
-  if (location.hash === "#equipos") abrirPestana("equipos");
+  if (PESTANAS.includes(location.hash.slice(1))) abrirPestana(location.hash.slice(1));
+  document.addEventListener("keydown", flechas);
   // Una lista elegida con el mouse se suelta: si no, al escribir un campeón cambiaría el equipo
   let conMouse = false;
   document.addEventListener("pointerdown", () => { conMouse = true; }, true);
