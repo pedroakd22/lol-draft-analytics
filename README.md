@@ -30,7 +30,8 @@ futuro), chequeos de que no se use información del futuro y una página web par
 
 Las pruebas que no dieron resultado, los límites y los problemas del camino están en
 **[Obstáculos y aprendizajes](docs/obstaculos.md)**. Qué hace el modelo, con qué datos y dónde falla,
-en la **[Ficha del modelo](docs/ficha_modelo.md)**.
+en la **[Ficha del modelo](docs/ficha_modelo.md)**. El proyecto contado paso a paso, con código y gráficos,
+en el **[notebook](notebooks/recorrido.ipynb)**.
 
 ## Resultados
 
@@ -157,6 +158,15 @@ Requiere haber corrido los pasos anteriores.
 Cuando diga "Listo", abrir http://localhost:8765. Funciona solo en la computadora donde se corre.
 Los retratos se cargan del sitio de imágenes de Riot: sin internet, se ven las iniciales.
 
+## Abrir el notebook
+
+En GitHub se lee sin instalar nada. Para correrlo hacen falta los datos y los modelos:
+
+```powershell
+.venv\Scripts\python.exe -m pip install jupyterlab==4.7.0
+.venv\Scripts\python.exe -m jupyter lab notebooks\recorrido.ipynb
+```
+
 ## Tests
 
 ```powershell
@@ -176,4 +186,5 @@ GitHub los corre solo en cada subida.
 - `data/processed/`: tablas listas para analizar
 - `graficos/`: gráficos generados y captura de la página
 - `tests/`: tests automáticos
+- `notebooks/`: recorrido por el proyecto, paso a paso
 - `docs/`: ficha del modelo, obstáculos y aprendizajes
