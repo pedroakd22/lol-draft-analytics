@@ -21,6 +21,7 @@ from jugadores import TABLA
 from plan import ROLES
 
 LIGAS = ["LCK", "LPL", "LEC"]
+INTERNACIONALES = ["Worlds", "MSI", "First Stand"]
 SALIDA = RAIZ / "data" / "processed" / "ligas.json"
 PUNTOS = 0.15    # diferencia mínima de presencia para mostrar un campeón
 DESVIOS = 4      # y tiene que ser mucho mayor que la que daría el azar
@@ -32,6 +33,29 @@ CLARO = 0.01     # como mucho 1 de cada 100 repartos al azar da una diferencia a
 def leer_ligas():
     """La comparación ya armada, para la página. None si todavía no se corrió `tabla`."""
     return json.loads(SALIDA.read_text(encoding="utf-8")) if SALIDA.exists() else None
+
+
+def fuerza_de_ligas(df, vueltas=200):
+    """Fuerza de cada liga según los cruces internacionales del último año. La media es 1.
+
+    Es el método de Bradley-Terry: si A vale el doble que B, se espera que le gane 2 de cada
+    3. A diferencia del porcentaje de victorias, tiene en cuenta contra quién jugó cada una.
+    """
+    g = df.dropna(subset=["gano"]).drop_duplicates(["game_id", "equipo_id"])
+    g = g[g["dia"] > g["dia"].max() - pd.Timedelta(days=365)]
+    afuera = g["liga"].isin(INTERNACIONALES)
+    local = g[~afuera].groupby("equipo_id")["liga"].last()
+    propia, rival = g.loc[afuera, "equipo_id"].map(local), g.loc[afuera, "rival_id"].map(local)
+    vale = propia.notna() & rival.notna() & (propia != rival)
+    propia, rival, gano = propia[vale], rival[vale], g.loc[afuera, "gano"][vale].astype(float)
+    ligas = sorted(set(propia))
+    cruces = pd.crosstab(propia, rival).reindex(index=ligas, columns=ligas, fill_value=0).to_numpy()
+    ganados = gano.groupby(propia).sum().reindex(ligas).to_numpy()
+    f = np.ones(len(ligas))
+    for _ in range(vueltas):
+        # Un triunfo y una derrota de más contra una liga media: nadie queda en cero ni en infinito
+        f = (ganados + 1) / ((cruces / (f[:, None] + f)).sum(1) + 2 / (f + 1))
+    return dict(sorted(zip(ligas, f.round(2).tolist()), key=lambda x: -x[1]))
 
 
 def llamativos(c):

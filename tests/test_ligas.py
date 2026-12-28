@@ -5,7 +5,7 @@ import pytest
 
 from conftest import armar_game
 from fichas import consultar
-from ligas import distintos, llamativos, orden, variedad
+from ligas import distintos, fuerza_de_ligas, llamativos, orden, variedad
 from test_fichas import LIBRES, preparar
 
 
@@ -47,3 +47,14 @@ def test_orden_por_equipo():
     for puesto, valores, casualidad in orden(consultar(con, "ligas_orden"), mezclas=50):
         esperado = 1 if puesto in ("top", "jungla", "mid") else 0
         assert list(valores.values()) == [esperado] * 3 and casualidad == 1
+
+
+def test_fuerza_mira_contra_quien_gano():
+    """A y C ganan 6 de 10 afuera, pero A lo hace contra la liga fuerte y C contra la débil."""
+    def cruces(uno, otro, ganados, desde):
+        return [armar_game(desde + i, 20, LIBRES, (uno, otro), gano_azul=i < ganados).assign(liga="Worlds")
+                for i in range(10)]
+    locales = [armar_game(i, 0, LIBRES, (e, e + "2")).assign(liga="L" + e) for i, e in enumerate("ABCD")]
+    f = fuerza_de_ligas(pd.concat(locales + cruces("A", "B", 6, 10) + cruces("C", "D", 6, 20)
+                                  + cruces("B", "D", 9, 30), ignore_index=True))
+    assert list(f) == ["LA", "LB", "LC", "LD"]

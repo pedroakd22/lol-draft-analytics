@@ -70,10 +70,12 @@ Medido en 776 games desde agosto de 2026, posteriores a todo el entrenamiento:
 - **Chance de ganar de cada equipo.** Sale de `src/ganador.py`, con la fuerza de los equipos (Elo),
   la experiencia de los titulares y la serie. Acierta el 61 % de los games. No cambia con el
   draft; el porqué está en [Obstáculos y aprendizajes](docs/obstaculos.md).
-- **Ficha de cada equipo.** Bans de respeto, jugadores, duplas y qué posición elige primero,
+- **Ficha de cada equipo** (pestaña "Equipos y ligas"). Bans de respeto, jugadores, duplas y qué posición elige primero,
   comparado con su liga. Son consultas SQL (`sql/`) sobre los partidos del año, sin el modelo.
   Los bans que llamaban la atención en la primera mitad de 2026 siguieron pasando 1,7 veces
   más de lo esperable en la segunda.
+- **Equipos ordenados por fuerza.** Las ligas van según sus cruces internacionales del último
+  año, teniendo en cuenta contra quién jugó cada una (Bradley-Terry); los equipos, por Elo.
 - **LCK, LPL y LEC frente a frente.** En 2026 la LPL eligió antes el top (en el 50 % de los drafts
   estaba entre los 3 primeros picks; LCK 43 %, LEC 39 %) y la LEC fue la liga más variada. Las
   diferencias de campeones son más bien modas: de una mitad del año a la otra bajan de 20

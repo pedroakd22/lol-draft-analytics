@@ -172,11 +172,15 @@ td small { color: var(--gris); }
 .ligas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 14px; }
 .ligas h3 { font-size: 20px; } .ligas h4 { font-size: 15px; font-weight: 600; margin: 12px 0 8px; }
 #comparacion tr.claro td, #comparacion tr.claro th { font-weight: 700; color: var(--tinta); }
+.pestanas { display: flex; gap: 4px; margin-left: auto; }
+.pestanas button { border-color: transparent; background: none; color: var(--gris); border-radius: 6px 6px 0 0; border-bottom: 2px solid transparent; }
+.pestanas [aria-selected=true] { color: var(--tinta); border-bottom-color: var(--oro); }
+#pestana-equipos .abajo { margin-top: 0; }
 footer { margin-top: 20px; } footer p { max-width: 90ch; margin: 0 0 6px; }
 
 @media (max-width: 1080px) { .tablero { grid-template-columns: 230px minmax(0, 1fr) 230px; } }
 @media (max-width: 860px) {
-  main { padding: 12px 12px 24px; }
+  main { padding: 12px 12px 24px; } .barra-alta { flex-wrap: wrap; } .pestanas { margin-left: 0; }
   .marcador { grid-template-columns: 1fr 1fr; gap: 12px; }
   .momento { grid-column: 1 / -1; order: 2; } #linea { order: 3; } #ganador { order: 1; }
   .equipo select { font-size: 21px; }
@@ -201,6 +205,10 @@ footer { margin-top: 20px; } footer p { max-width: 90ch; margin: 0 0 6px; }
   <header class="barra-alta">
     <div><h1>Predictor de drafts</h1>
       <div class="nota" lang="en">Official Riot Esports Data powered by GRID</div></div>
+    <div class="pestanas" role="tablist" aria-label="Secciones">
+      <button role="tab" id="ver-draft" aria-controls="pestana-draft" aria-selected="true">Draft</button>
+      <button role="tab" id="ver-equipos" aria-controls="pestana-equipos" aria-selected="false">Equipos y ligas</button>
+    </div>
     <details id="opciones">
       <summary>Ajustes del draft</summary>
       <div class="ajustes">
@@ -215,6 +223,7 @@ footer { margin-top: 20px; } footer p { max-width: 90ch; margin: 0 0 6px; }
     </details>
   </header>
 
+  <div id="pestana-draft" role="tabpanel" aria-labelledby="ver-draft">
   <section class="panel marcador" aria-label="Marcador del draft">
     <div class="equipo blue"><select id="azul" aria-label="Equipo del lado azul"></select><div class="nota balance" id="balance-blue"></div><div class="bans" id="bans-blue"></div></div>
     <div class="momento">
@@ -260,12 +269,16 @@ footer { margin-top: 20px; } footer p { max-width: 90ch; margin: 0 0 6px; }
       <select id="parche" aria-label="Parche"></select></div><div id="cambios"></div></section>
   </div>
 
+  </div>
+
+  <div id="pestana-equipos" role="tabpanel" aria-labelledby="ver-equipos" hidden>
   <div class="abajo" id="fichas">
     <section class="panel ficha" aria-label="Ficha del equipo azul"></section>
     <section class="panel ficha" aria-label="Ficha del equipo rojo"></section>
   </div>
 
   <section class="panel" id="comparacion" hidden></section>
+  </div>
 
   <footer class="nota">
     <p id="datos"></p>
@@ -722,9 +735,19 @@ function deshacer() {
   actualizar();
 }
 
+// El draft sigue cargado mientras se mira la otra pestaña
+function abrirPestana(cual) {
+  for (const p of ["draft", "equipos"]) {
+    $("pestana-" + p).hidden = p !== cual;
+    $("ver-" + p).setAttribute("aria-selected", p === cual);
+  }
+  $("opciones").hidden = cual !== "draft";
+}
+
 // Todo el draft sin mouse. Las listas desplegables conservan sus propias teclas.
 function tecla(e) {
   const buscar = $("buscar"), enBuscar = e.target === buscar;
+  if ($("pestana-draft").hidden) return;
   if (e.target.matches("select, input:not(#buscar)") || e.altKey || e.isComposing) return;
   if (e.ctrlKey || e.metaKey) {
     if (e.key.toLowerCase() !== "z" || e.shiftKey || buscar.value) return;  // con texto, deshace lo escrito
@@ -909,6 +932,11 @@ async function iniciar() {
   document.addEventListener("click", e => { if (!$("opciones").contains(e.target)) $("opciones").open = false; });
   $("buscar").oninput = () => { enterPendiente = false; dibujarLista(); };
   document.addEventListener("keydown", tecla);
+  for (const p of ["draft", "equipos"]) $("ver-" + p).onclick = () => {
+    history.replaceState(null, "", p === "draft" ? location.pathname : "#equipos");  // al recargar, sigue ahí
+    abrirPestana(p);
+  };
+  if (location.hash === "#equipos") abrirPestana("equipos");
   // Una lista elegida con el mouse se suelta: si no, al escribir un campeón cambiaría el equipo
   let conMouse = false;
   document.addEventListener("pointerdown", () => { conMouse = true; }, true);

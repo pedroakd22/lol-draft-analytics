@@ -19,7 +19,7 @@ from features import fase
 from fichas import leer_fichas
 from ganador import Fuerza, resumir_games
 from jugadores import TABLA, ConJugadores
-from ligas import leer_ligas
+from ligas import INTERNACIONALES, fuerza_de_ligas, leer_ligas
 from parches import TABLA_PARCHES, numero
 from plan import ROLES, Planes
 from probar_draft import ORDEN_EQUIPOS, ORDEN_TIPOS
@@ -58,8 +58,7 @@ class Predictor:
         actual = pasado[pasado["dia"] >= f"{dia.year}-01-01"]
         # Nombre más reciente de cada equipo, y su liga local más reciente
         nombres = actual.groupby("equipo_id")["equipo"].last()
-        internacional = ["Worlds", "MSI", "First Stand"]
-        ligas = actual[~actual["liga"].isin(internacional)].groupby("equipo_id")["liga"].last()
+        ligas = actual[~actual["liga"].isin(INTERNACIONALES)].groupby("equipo_id")["liga"].last()
         # Titulares: los 5 del último game de cada equipo
         ultimo = actual.groupby("equipo_id")["game_id"].last()
         titulares = {e: self.planes.roles.ordenar([j for j, _ in self.memoria.planteles[g][e]])
@@ -68,11 +67,15 @@ class Predictor:
         finales = actual.dropna(subset=["gano"]).drop_duplicates(["game_id", "equipo_id"])
         balance = finales.groupby("equipo_id")["gano"].agg(["sum", "size"]).astype(int)
         self.anio = dia.year
+        # Ligas y equipos, del más fuerte al más débil. Las ligas sin cruces quedan al final
+        fuerza = fuerza_de_ligas(pasado)
+        orden_liga = lambda liga: (liga in INTERNACIONALES, -fuerza.get(liga, 0), liga)
+        nivel = self.fuerza.elo if self.fuerza else {i: b["sum"] / b["size"] for i, b in balance.iterrows()}
         self.equipos = sorted(
             ({"id": i, "nombre": n, "liga": ligas.get(i, "Worlds"), "titulares": titulares[i],
               "balance": balance.loc[i].tolist() if i in balance.index else [0, 0]}
              for i, n in nombres.items()),
-            key=lambda e: (e["liga"], e["nombre"].lower()))
+            key=lambda e: (*orden_liga(e["liga"]), -nivel.get(e["id"], 0), e["nombre"].lower()))
         # Jugadores del año, con su nombre y su equipo más recientes
         orden = {g: k for k, g in enumerate(actual["game_id"].unique())}
         t = tabla[tabla["game_id"].isin(orden)]
@@ -81,7 +84,7 @@ class Predictor:
             ({"id": f.jugador_id, "nombre": f.jugador, "equipo": f.equipo_id}
              for f in t.drop_duplicates("jugador_id", keep="last").itertuples()),
             key=lambda j: j["nombre"].lower())
-        self.ligas = sorted(actual["liga"].unique())
+        self.ligas = sorted(actual["liga"].unique(), key=orden_liga)
         self.hasta = pasado["dia"].max().strftime("%d/%m/%Y")
         self.puestos = {c: self.planes.roles.puestos(c) for c in self.campeones}
         self.fichas, self.comparacion = leer_fichas(), leer_ligas()
