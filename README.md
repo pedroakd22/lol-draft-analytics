@@ -80,6 +80,8 @@ Medido en 776 games desde agosto de 2026, posteriores a todo el entrenamiento:
   puntos a 4 (`src/ligas.py`).
 - **Cambios de cada parche.** Se leen de las notas oficiales de Riot (`src/parches.py`) y se
   muestran como contexto: el modelo no los usa.
+- **Modo teclado.** Para seguir un partido en vivo sin el mouse: `1` a `5` elige de la lista,
+  escribir un nombre (o un apodo, como `mf` o `j4`) y `Enter` lo carga, y `Ctrl + Z` deshace.
 - **Acierto en vivo.** Cuenta cuántas veces acierta mientras se carga un draft. Con partidos que
   el modelo ya conoce, sale más alto que el real.
 

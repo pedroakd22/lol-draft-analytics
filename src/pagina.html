@@ -131,6 +131,11 @@ button:disabled { opacity: .45; cursor: default; }
 .cambio.mejora, h3.mejora { color: #7ed6a5; } .cambio.empeora, h3.empeora { color: #ffa07a; }
 #suma:empty, #ayuda:empty, #error:empty, #marcador:empty, #series:empty { display: none; }
 #buscar { width: 100%; padding: 10px 12px; }
+kbd { display: inline-block; min-width: 20px; padding: 0 5px; border: 1px solid var(--linea); border-bottom-width: 2px; border-radius: 4px; background: var(--fondo); color: var(--tinta); font: 600 12px/18px "Segoe UI", system-ui, sans-serif; text-align: center; }
+#top button > kbd { position: absolute; z-index: 3; left: 4px; top: 4px; }
+#lista .marcado { background: var(--alto); border-color: var(--oro); }
+#centro.buscando :is(#top, #suma, #ayuda, #filtros) { display: none; }
+#teclas { line-height: 1.9; } @media (hover: none) { #teclas, #top kbd, #final kbd { display: none; } }
 .filtros { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
 .filtros button { padding: 4px 12px; font-size: 14px; }
 .filtros [aria-pressed=true] { background: var(--tinta); color: var(--fondo); border-color: var(--tinta); }
@@ -228,11 +233,14 @@ footer { margin-top: 20px; } footer p { max-width: 90ch; margin: 0 0 6px; }
     <section class="panel" id="centro">
       <div class="nota" id="ayuda"></div>
       <div id="error" role="alert"></div>
+      <div id="escribir">
+        <input id="buscar" type="search" placeholder="Escribí el campeón que salió" aria-label="Buscar campeón" autocomplete="off">
+        <div class="nota" id="teclas"><kbd>1</kbd> a <kbd>5</kbd> elige de la lista. O escribí el nombre y <kbd>Enter</kbd>; con <kbd>↑</kbd> <kbd>↓</kbd> cambiás de resultado. <kbd>Ctrl</kbd> + <kbd>Z</kbd> deshace, <kbd>Esc</kbd> borra lo escrito.</div>
+      </div>
       <ol id="top"></ol>
       <div id="final" hidden></div>
       <div class="nota" id="suma"></div>
       <div id="elegir">
-        <input id="buscar" type="search" placeholder="Buscar otro campeón (Enter elige el primero)" aria-label="Buscar campeón" autocomplete="off">
         <div class="filtros" id="filtros" role="group" aria-label="Filtrar por posición"></div>
         <div id="lista"></div>
       </div>
@@ -499,6 +507,7 @@ function dibujarFinal(completo) {
   };
   const botones = crear("div");
   botones.append(...["blue", "red"].map(l => seguir(nombre(equipoDe(l)), equipoDe(l), l)), seguir("No lo sé", null));
+  [...botones.children].forEach((b, i) => b.prepend(crear("kbd", i + 1), " "));
   $("final").replaceChildren(crear("h3", "¿Quién ganó? Elegilo para pasar al siguiente game"), botones);
 }
 
@@ -655,15 +664,24 @@ function dibujarTop() {
     }
     if (porque.hasChildNodes()) quien.append(porque);
     b.append(...(i ? [] : arte(r.campeon)), cara(r.campeon), quien, crear("span", pct(r.chance), "chance"), barra);
+    b.append(crear("kbd", i + 1));
     b.onclick = () => elegir(r.campeon);
     li.append(b);
     return li;
   }));
 }
 
+// Cómo se les dice en las transmisiones a los campeones que no se encuentran por su nombre
+const APODOS = { mf: "Miss Fortune", tf: "Twisted Fate", gp: "Gangplank", ww: "Warwick", lb: "LeBlanc", tk: "Tahm Kench",
+  j4: "Jarvan IV", k6: "Kha'Zix", kz: "Kha'Zix", asol: "Aurelion Sol", mumu: "Amumu", cass: "Cassiopeia", ez: "Ezreal" };
+let marcado = 0;         // qué resultado de la búsqueda se elige con Enter
+let enterPendiente = false;  // apretaron Enter antes de que llegara la predicción
+
 function dibujarLista() {
-  const q = simple($("buscar").value);
-  const hay = ranking.map(r => r.campeon).filter(c => simple(c).includes(q) && (!filtro || info.puestos[c].includes(filtro))).sort();
+  const escrito = $("buscar").value.trim().toLowerCase(), q = simple(escrito), apodo = APODOS[escrito];
+  $("centro").classList.toggle("buscando", !!escrito);
+  if (!ranking.length) return $("lista").replaceChildren();
+  let hay = ranking.map(r => r.campeon).sort();
   const boton = c => {
     const b = crear("button");
     b.append(cara(c, true), c);
@@ -671,15 +689,69 @@ function dibujarLista() {
     return b;
   };
   for (const b of $("filtros").children) b.setAttribute("aria-pressed", b.dataset.rol === filtro);
-  if (q || filtro) {
-    // Primero los que empiezan con lo escrito
-    hay.sort((a, b) => simple(b).startsWith(q) - simple(a).startsWith(q));
+  if (escrito) {
+    // Primero el apodo y los que empiezan con lo escrito
+    const orden = c => c === apodo ? 0 : simple(c).startsWith(q) ? 1 : 2;
+    hay = hay.filter(c => c === apodo || (q && simple(c).includes(q))).sort((a, b) => orden(a) - orden(b));
     $("lista").replaceChildren(...hay.map(boton));
+    if (!hay.length) $("lista").append(crear("h4", "Ninguno disponible con ese nombre. Puede que ya esté usado."));
+    marcar(0);
+  } else if (filtro) {
+    $("lista").replaceChildren(...hay.filter(c => info.puestos[c].includes(filtro)).map(boton));
   } else {
     $("lista").replaceChildren(...info.roles.flatMap(rol => {
       const propios = hay.filter(c => info.puestos[c][0] === rol);
       return propios.length ? [crear("h4", NOMBRES[rol]), ...propios.map(boton)] : [];
     }));
+  }
+}
+
+function marcar(i) {
+  const botones = $("lista").querySelectorAll("button");
+  if (!botones.length) return;
+  marcado = (i + botones.length) % botones.length;
+  botones.forEach((b, k) => b.classList.toggle("marcado", k === marcado));
+  botones[marcado].scrollIntoView({ block: "nearest" });
+}
+
+function deshacer() {
+  if (!estado.campeones.length) return;
+  delete estado.puestos[estado.campeones.pop()];
+  estado.lugares.pop();
+  enterPendiente = false;
+  actualizar();
+}
+
+// Todo el draft sin mouse. Las listas desplegables conservan sus propias teclas.
+function tecla(e) {
+  const buscar = $("buscar"), enBuscar = e.target === buscar;
+  if (e.target.matches("select, input:not(#buscar)") || e.altKey || e.isComposing) return;
+  if (e.ctrlKey || e.metaKey) {
+    if (e.key.toLowerCase() !== "z" || e.shiftKey || buscar.value) return;  // con texto, deshace lo escrito
+    e.preventDefault();
+    return deshacer();
+  }
+  if (/^[1-9]$/.test(e.key) && !buscar.value) {
+    e.preventDefault();
+    if (e.repeat || $("top").classList.contains("cargando")) return;  // la lista vieja ya no vale
+    return ($("final").hidden ? $("top") : $("final")).querySelectorAll("button")[e.key - 1]?.click();
+  }
+  if ($("escribir").hidden) return;
+  if (e.key === "Escape" && buscar.value) {
+    e.preventDefault();
+    buscar.value = "";
+    enterPendiente = false;
+    dibujarLista();
+  } else if (enBuscar && buscar.value && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+    e.preventDefault();
+    marcar(marcado + (e.key === "ArrowDown" ? 1 : -1));
+  } else if (enBuscar && buscar.value && e.key === "Enter" && !e.repeat) {
+    e.preventDefault();
+    if (ranking.length) $("lista").querySelectorAll("button")[marcado]?.click();
+    else enterPendiente = true;
+  } else if (!enBuscar && /^\p{L}$/u.test(e.key)) {
+    buscar.focus({ preventScroll: true });  // la letra se escribe sola en el buscador
+    $("escribir").scrollIntoView({ block: "nearest" });
   }
 }
 
@@ -717,13 +789,15 @@ async function actualizar() {
     $("series").append(`Ya se jugaron ${estado.previos.length * 10} campeones en la serie:`, jugados, resultados);
   }
   $("error").textContent = "";
-  $("elegir").hidden = completo;
+  $("elegir").hidden = $("escribir").hidden = completo;
   ranking = [];
   // Mientras llega la predicción nueva queda la anterior apagada: así la página no salta
   const vaciar = () => { $("top").replaceChildren(); $("suma").textContent = ""; $("lista").replaceChildren(); };
   $("top").classList.add("cargando");
   if (completo) {
     vaciar();
+    $("top").classList.remove("cargando");
+    $("centro").classList.remove("buscando");
     $("turno").textContent = "Draft completo";
     $("ayuda").textContent = "";
     return;
@@ -751,6 +825,10 @@ async function actualizar() {
   const cinco = ranking.slice(0, 5).reduce((s, r) => s + r.chance, 0);
   $("suma").textContent = `Entre los 5 suman ${pct(cinco)}. El resto se reparte entre los otros ${ranking.length - 5}.`;
   dibujarLista();
+  if (enterPendiente) {
+    enterPendiente = false;
+    if ($("buscar").value.trim()) $("lista").querySelector("button")?.click();
+  }
 }
 
 function elegir(c) {
@@ -829,15 +907,14 @@ async function iniciar() {
   for (const id of ["abre", "liga", "fearless"]) $(id).onchange = actualizar;
   $("cambiar").onclick = cambiarLados;
   document.addEventListener("click", e => { if (!$("opciones").contains(e.target)) $("opciones").open = false; });
-  $("buscar").oninput = dibujarLista;
-  $("buscar").onkeydown = e => {
-    if (e.key === "Enter" && $("buscar").value) $("lista").firstChild?.click();
-  };
-  $("deshacer").onclick = () => {
-    delete estado.puestos[estado.campeones.pop()];
-    estado.lugares.pop();
-    actualizar();
-  };
+  $("buscar").oninput = () => { enterPendiente = false; dibujarLista(); };
+  document.addEventListener("keydown", tecla);
+  // Una lista elegida con el mouse se suelta: si no, al escribir un campeón cambiaría el equipo
+  let conMouse = false;
+  document.addEventListener("pointerdown", () => { conMouse = true; }, true);
+  document.addEventListener("keydown", () => { conMouse = false; }, true);
+  document.addEventListener("change", e => { if (conMouse && e.target.matches("select")) e.target.blur(); });
+  $("deshacer").onclick = deshacer;
   $("nueva").onclick = () => {
     Object.assign(estado, { campeones: [], previos: [], lugares: [], lugaresPrevios: [], puestos: {} });
     actualizar();
