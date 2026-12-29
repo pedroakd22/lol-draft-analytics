@@ -198,6 +198,11 @@ td small { color: var(--gris); }
 .esperados .es { border-color: var(--oro); } .esperados small { display: block; color: var(--oro); font-size: 13px; }
 .sorpresas { display: grid; gap: 6px; margin-top: 12px; }
 .sorpresas button { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 12px; align-items: center; text-align: left; } .sorpresas .cara { width: 38px; font-size: 12px; } .sorpresas b { display: block; }
+/* El año */
+.columna { display: grid; gap: 16px; min-width: 0; } #pestana-anio .panel > .nota { margin: 6px 0 12px; } #pestana-anio table + .nota { margin-top: 12px; } #pestana-anio h3 { margin: 16px 0 0; }
+.reparto-puestos { display: flex; gap: 2px; margin: 4px 0; font-size: 12px; }
+.reparto-puestos span { flex-basis: 0; min-width: 62px; padding: 1px 6px; border-radius: 3px; background: var(--linea); white-space: nowrap; }
+.reparto-puestos span:first-child { background: #3b4f5c; }
 footer { margin-top: 20px; } footer p { max-width: 90ch; margin: 0 0 6px; }
 
 @media (max-width: 1080px) { .tablero { grid-template-columns: 230px minmax(0, 1fr) 230px; } }
@@ -210,7 +215,7 @@ footer { margin-top: 20px; } footer p { max-width: 90ch; margin: 0 0 6px; }
   .tablero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
   .lateral h2 { display: block; }
   #centro, .centro { grid-column: 1 / -1; order: -1; }
-  .abajo, .ligas { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .abajo, .ligas { grid-template-columns: minmax(0, 1fr); gap: 12px; } .pestanas { flex-wrap: wrap; }
 }
 @media (max-width: 480px) {
   .panel { padding: 12px; }
@@ -231,6 +236,7 @@ footer { margin-top: 20px; } footer p { max-width: 90ch; margin: 0 0 6px; }
       <button role="tab" id="ver-draft" aria-controls="pestana-draft" aria-selected="true">Draft</button>
       <button role="tab" id="ver-partidos" aria-controls="pestana-partidos" aria-selected="false">Partidos jugados</button>
       <button role="tab" id="ver-equipos" aria-controls="pestana-equipos" aria-selected="false">Equipos y ligas</button>
+      <button role="tab" id="ver-anio" aria-controls="pestana-anio" aria-selected="false">El año</button>
     </div>
     <details id="opciones">
       <summary>Ajustes del draft</summary>
@@ -334,6 +340,8 @@ footer { margin-top: 20px; } footer p { max-width: 90ch; margin: 0 0 6px; }
 
   <section class="panel" id="comparacion" hidden></section>
   </div>
+
+  <div id="pestana-anio" role="tabpanel" aria-labelledby="ver-anio" hidden></div>
 
   <footer class="nota">
     <p id="datos"></p>
@@ -644,6 +652,15 @@ function dibujarParche() {
   $("cambios").replaceChildren(...partes);
 }
 
+// Un renglón con algo a la izquierda, título y detalle en el medio, y un número a la derecha
+function caso(izquierda, titulo, detalle, numero, bajo) {
+  const d = crear("div", null, "caso"), medio = crear("div"), v = crear("div", null, "veces");
+  medio.append(crear("b", titulo), crear("span", detalle, "nota"));
+  v.append(crear("b", numero), crear("span", bajo, "nota"));
+  d.append(izquierda, medio, v);
+  return d;
+}
+
 // Ficha de un equipo: cómo drafteó en el año. Son cuentas de partidos jugados, no del modelo.
 function dibujarFicha(caja, id) {
   const f = info.fichas.equipos[id], s = crear("select"), partes = [s];
@@ -657,13 +674,6 @@ function dibujarFicha(caja, id) {
     lista.style.marginTop = "8px";
     lista.append(...(filas.length ? filas : [crear("span", vacio, "nota")]));
     partes.push(lista);
-  };
-  const caso = (izquierda, titulo, detalle, numero, bajo) => {
-    const d = crear("div", null, "caso"), medio = crear("div"), v = crear("div", null, "veces");
-    medio.append(crear("b", titulo), crear("span", detalle, "nota"));
-    v.append(crear("b", numero), crear("span", bajo, "nota"));
-    d.append(izquierda, medio, v);
-    return d;
   };
   if (!f) {
     partes.push(crear("p", "Faltan las fichas: corré src/fichas.py tabla.", "nota"));
@@ -790,7 +800,7 @@ function deshacer() {
   actualizar();
 }
 
-const PESTANAS = ["draft", "partidos", "equipos"];
+const PESTANAS = ["draft", "partidos", "equipos", "anio"];
 // El draft sigue cargado mientras se mira la otra pestaña
 function abrirPestana(cual) {
   for (const p of PESTANAS) {
@@ -835,8 +845,36 @@ function tecla(e) {
   }
 }
 
+// El draft queda guardado en este navegador, para no perderlo al recargar
+const GUARDADO = "draft";
+function guardar() {
+  const d = { ...borrador(), hasta: info.hasta, lugares: estado.lugares, lugaresPrevios: estado.lugaresPrevios };
+  try { localStorage.setItem(GUARDADO, JSON.stringify(d)); } catch { /* sin lugar o sin permiso: se sigue sin guardar */ }
+}
+
+function recuperar() {
+  try {
+    const d = JSON.parse(localStorage.getItem(GUARDADO));
+    // Con partidos nuevos cambian los titulares y las predicciones: lo guardado ya no vale
+    if (d?.hasta !== info.hasta) return;
+    const equipos = new Set(info.equipos.map(e => e.id)), jugadores = new Set(info.jugadores.map(j => j.id));
+    const sirve = equipos.has(d.azul) && equipos.has(d.rojo) && d.azul !== d.rojo
+      && [d.titulares_azul, d.titulares_rojo].every(t => t.length === 5 && t.every(j => jugadores.has(j)))
+      && d.lugares.length === d.campeones.length && d.lugaresPrevios.length === d.previos.length
+      && [d, ...d.previos].every(g => g.campeones.every(c => info.campeones.includes(c)));
+    if (!sirve) return;
+    for (const id of ["azul", "rojo", "abre", "liga"]) $(id).value = d[id];
+    $("fearless").checked = d.fearless;
+    estado.titulares[d.azul] = d.titulares_azul;
+    estado.titulares[d.rojo] = d.titulares_rojo;
+    for (const x of ["campeones", "previos", "lugares", "lugaresPrevios"]) estado[x] = d[x];
+    estado.puestos = d.puestos ?? {};
+  } catch { /* guardado roto: se empieza de cero */ }
+}
+
 async function actualizar() {
   const n = estado.campeones.length, completo = n === 20, mio = ++pedido;
+  guardar();
   for (const lado of ["blue", "red"]) dibujarBans(lado);
   dibujarLinea();
   dibujarFichas();
@@ -965,6 +1003,86 @@ function dibujarComparacion() {
     crear("div", "En qué parte de los games se eligió o se baneó a cada campeón cuando estaba disponible, comparado con las otras dos ligas en el mismo mes. Se muestran solo diferencias grandes, de 15 puntos o más. Muchas son modas: pueden cambiar de una mitad del año a la otra.", "nota"),
     columnas, crear("h3", "Estilo"), tabla,
     crear("p", "En negrita, las diferencias difíciles de explicar por azar. Los campeones distintos se cuentan en el primer game de cada serie, con la misma cantidad de games por liga.", "nota"));
+}
+
+// Lo más llamativo del año. Son conteos de src/anio.py, no del modelo. Se dibuja una sola vez.
+function dibujarAnio() {
+  const a = info.resumen, caja = $("pestana-anio");
+  if (!a) return caja.replaceChildren(crear("p", "Falta el resumen del año: corré src/anio.py.", "nota"));
+  const panel = (titulo, nota, ...partes) => {
+    const s = crear("section", null, "panel");
+    s.append(crear("h2", titulo), crear("p", nota, "nota"), ...partes);
+    return s;
+  };
+  const casos = filas => {
+    const d = crear("div", null, "casos");
+    d.append(...(filas.length ? filas : [crear("span", "Ninguno.", "nota")]));
+    return d;
+  };
+  const flex = a.flex.map(f => {
+    const d = caso(cara(f.campeon, true), f.campeon, "", f.games, "games"), reparto = crear("div", null, "reparto-puestos");
+    reparto.append(...f.puestos.map(([p, n, g]) => {
+      const s = crear("span", `${NOMBRES[p]} ${n}`);
+      s.style.flexGrow = n;
+      s.title = `${NOMBRES[p]}: ${n} games, ${g} ganados`;
+      return s;
+    }));
+    const equipos = f.equipos === 1 ? "1 equipo lo usó en más de una posición" : `${f.equipos} equipos lo usaron en más de una posición`;
+    d.children[1].replaceChildren(crear("b", f.campeon), reparto, crear("span", equipos, "nota"));
+    return d;
+  });
+  const raros = a.raros.map(r => caso(cara(r.campeon, true), `${r.campeon}, de ${r.jugador}`,
+    `${r.equipo} contra ${r.rival}, ${r.torneo}, ${r.dia}`, r.gano === null ? "–" : r.gano ? "Ganó" : "Perdió",
+    r.veces === 1 ? "única vez" : "salió 2 veces"));
+  const autor = a.autor.map(x => caso(cara(x.campeon, true), `${x.campeon}, de ${x.jugador}`,
+    `Ganó ${x.ganados} de ${x.games}`, `${x.games} de ${x.total}`, "games del año"));
+  const tabla = crear("table"), cabeza = crear("tr");
+  cabeza.append(...["", "Game 1", "Game 2", "Game 3"].map(t => crear("th", t)));
+  tabla.append(cabeza, ...Object.entries(a.fearless).map(([anio, f]) => {
+    const tr = crear("tr");
+    tr.append(crear("th", +anio < 2025 ? `${anio}, sin fearless` : `${anio}, con fearless`),
+      ...f.games.map(x => crear("td", Math.round(x))));
+    return tr;
+  }));
+  const lado = a.lado ? [panel("¿Ayuda más el lado azul o abrir el draft?", `Hasta 2025 el azul abría siempre y no se podían separar. En ${a.anio} sí: son ${a.lado.games.toLocaleString("es")} games.`, crear("table"),
+    crear("p", "“Esperable” es lo que ganarían solo por el nivel de los equipos (Elo). El rango dice entre qué valores puede estar la diferencia real: si incluye el cero, puede ser casualidad.", "nota"))] : [];
+  if (a.lado) {
+    const puntos = x => (100 * x).toLocaleString("es", { maximumFractionDigits: 1, signDisplay: "exceptZero" });
+    const uno = x => (100 * x).toLocaleString("es", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " %";
+    const fila = (tipo, textos) => {
+      const tr = crear("tr");
+      tr.append(...textos.map((t, i) => crear(i ? tipo : "th", t)));
+      return tr;
+    };
+    lado[0].querySelector("table").append(fila("th", ["", "Ganó", "Esperable", "Diferencia", "Rango"]),
+      ...[["azul", "Lado azul"], ["abre", "Abrir el draft"]].map(([k, titulo]) => {
+        const v = a.lado[k];
+        return fila("td", [titulo, uno(v.gano), uno(v.esperado), puntos(v.gano - v.esperado), `${puntos(v.rango[0])} a ${puntos(v.rango[1])}`]);
+      }));
+  }
+  const [izquierda, derecha] = [crear("div", null, "columna"), crear("div", null, "columna")];
+  const parches = [];
+  if (a.parches) {
+    const uno = x => (100 * x).toLocaleString("es", { maximumFractionDigits: 1, signDisplay: "exceptZero" });
+    const textos = [["mejora", "Los mejoró"], ["empeora", "Los empeoró"]].map(([k, titulo]) => {
+      const v = a.parches[k], lista = v.ejemplos.map(([c, p, antes, despues]) =>
+        caso(cara(c, true), c, `Parche ${p}`, `${pct(antes)} → ${pct(despues)}`, "presencia"));
+      return [crear("h3", `${titulo}: ${uno(v.extra)} puntos en promedio`),
+        crear("p", `${v.casos} casos, rango de ${uno(v.rango[0])} a ${uno(v.rango[1])}. El ${pct(v.suben)} subió más de 10 puntos y el ${pct(v.bajan)} bajó más de 10. Los que más se movieron:`, "nota"), casos(lista)];
+    }).flat();
+    parches.push(panel("Cuando Riot toca a un campeón", `Cuánto cambió su presencia (elegido o baneado) en ese parche, comparado con campeones igual de usados que no se tocaron. Son ${a.parches.parches} parches desde 2024, sin los inicios de temporada.`, ...textos,
+      crear("p", `Entre los que Riot no tocó, el ${pct(a.parches.nada.suben)} subió y el ${pct(a.parches.nada.bajan)} bajó más de 10 puntos.`, "nota")));
+  }
+  izquierda.append(
+    panel("Flex picks", "Campeones que se jugaron de verdad en más de una posición: al elegirlos, el rival no sabe dónde van a ir. La posición es la habitual de cada jugador, que se deduce.", casos(flex)),
+    panel("Campeones de autor", "Un solo jugador hizo al menos 3 de cada 10 games del año con ese campeón.", casos(autor)), ...parches);
+  derecha.append(
+    panel("Qué cambió con fearless", `Desde 2025, un campeón elegido no se puede repetir en la serie. La tabla dice cuántos distintos aparecen cada ${a.muestra} games, en series de LCK y LEC que llegaron al tercero.`, tabla,
+      crear("p", "La variedad crece a lo largo de la serie, que es lo que obliga la regla. El primer game, donde todavía no hay nada bloqueado, no se volvió más variado.", "nota")),
+    ...lado, panel("Los más raros", "Campeones que se eligieron una o dos veces en todo el año, contando todas las ligas del proyecto.", casos(raros)));
+  const grilla = crear("div", null, "abajo");
+  grilla.append(izquierda, derecha);
+  caja.replaceChildren(crear("p", `${a.games.toLocaleString("es")} games de ${a.anio}, hasta el ${a.hasta}. Son partidos contados, no predicciones del modelo.`, "nota"), grilla);
 }
 
 // Partidos ya jugados, turno por turno. Lo que esperaba el modelo viene calculado de antes
@@ -1161,6 +1279,8 @@ async function iniciar() {
   $("parche").onchange = () => { dibujarParche(); dibujarTop(); };
   dibujarParche();
   dibujarComparacion();
+  dibujarAnio();
+  recuperar();
   actualizar();
 }
 iniciar().catch(() => { $("turno").textContent = "No se pudo cargar. Fijate que el programa siga abierto y recargá la página."; });

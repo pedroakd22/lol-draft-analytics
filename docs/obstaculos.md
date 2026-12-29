@@ -96,6 +96,11 @@ Cuando está muy seguro de un pick se queda corto. Son pocos casos (402).
 - **La hora de la computadora cambiaba las cuentas:** al agrupar por mes en SQL, los partidos del
   día 1 caían en el mes anterior, porque la base usaba la hora de Argentina. Lo mostró un recuento
   hecho aparte con pandas. Ahora se fija la hora UTC y hay un test que lo cuida.
+- **La página a veces se congelaba al recargar.** Atendía de a un pedido, y los navegadores suelen abrir una
+  conexión de más sin usarla: todo quedaba esperando a esa. Se veía cada tanto y parecía casualidad. Se
+  confirmó abriendo una conexión muda a propósito. Ahora atiende varias a la vez y hay un test que lo cuida.
+- **El lado azul parecía dar más ventaja de la que da.** En 2026 ganó el 55,7 %, pero ahí también jugaron
+  equipos algo mejores. Descontando el nivel, quedan 2,3 puntos.
 
 ## Límites
 

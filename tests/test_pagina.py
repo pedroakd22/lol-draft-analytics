@@ -1,10 +1,15 @@
 """Lo que la página le manda al programa puede venir mal: hay que rechazarlo."""
+import socket
+from threading import Thread
+from urllib.request import urlopen
+
 import pandas as pd
 import pytest
 
 from conftest import CAMPEONES
 from plan import ANCLAS, ROLES, Roles
-from servidor import Predictor
+import servidor
+from servidor import Pedido, Predictor
 
 
 @pytest.fixture
@@ -50,3 +55,29 @@ def test_cada_campeon_va_a_su_posicion():
     assert roles.repartir(picks)[0] == ROLES[::-1]
     corregidos = roles.repartir(picks, {picks[0]: "top", picks[4]: "soporte"})[0]
     assert corregidos == ["top", "tirador", "mid", "jungla", "soporte"]
+
+
+def test_una_conexion_sin_usar_no_congela_la_pagina(monkeypatch):
+    """Arranca la página como `main`, pero sin cargar partidos y en un puerto libre."""
+    creados = []
+
+    class Servidor(servidor.ThreadingHTTPServer):
+        def __init__(self, direccion, pedido):
+            super().__init__(("127.0.0.1", 0), pedido)
+            creados.append(self)
+
+        def serve_forever(self):
+            Thread(target=super().serve_forever, daemon=True).start()
+
+    monkeypatch.setattr(servidor, "ThreadingHTTPServer", Servidor)
+    monkeypatch.setattr(servidor, "MODELO", servidor.PAGINA)
+    monkeypatch.setattr(servidor, "TABLA", servidor.PAGINA)
+    monkeypatch.setattr(servidor, "cargar", lambda: None)
+    monkeypatch.setattr(servidor, "Predictor", lambda df: None)
+    monkeypatch.setattr(Pedido, "predictor", None)
+    servidor.main()
+    puerto = creados[0].server_port
+    with socket.create_connection(("127.0.0.1", puerto)):
+        assert b"Predictor de drafts" in urlopen(f"http://127.0.0.1:{puerto}/", timeout=5).read()
+    creados[0].shutdown()
+    creados[0].server_close()

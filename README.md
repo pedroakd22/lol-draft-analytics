@@ -21,6 +21,7 @@ el promedio es 12.*
 |---|---|
 | El proyecto contado paso a paso, con código y gráficos | **[Notebook](notebooks/recorrido.ipynb)** (se lee acá, sin instalar nada) |
 | Qué hace el modelo, con qué datos y dónde falla | **[Ficha del modelo](docs/ficha_modelo.md)** |
+| Qué sigue, con la regla escrita antes de probar | **[Próxima versión](docs/proximo_modelo.md)** |
 | Qué salió mal y qué aprendí | **[Obstáculos y aprendizajes](docs/obstaculos.md)** |
 | El código | [`src/`](src), [`sql/`](sql) y [`tests/`](tests) |
 
@@ -105,10 +106,21 @@ La página corre en la computadora, no está publicada en internet. Así se ve:
   estaba entre los 3 primeros picks; LCK 43 %, LEC 39 %) y la LEC fue la liga más variada. Las
   diferencias de campeones son más bien modas: de una mitad del año a la otra bajan de 20
   puntos a 4 (`src/ligas.py`).
+- **El año en números** (pestaña "El año", `src/anio.py`). *Flex picks*, los campeones más raros y los "de
+  autor", que juega casi una sola persona.
+- **Qué cambió con *fearless*.** En series de LCK y LEC con tres games, cada 15 games aparecen 73
+  campeones distintos en el tercero y 59 en el primero. En 2024, sin esa regla, eran 60 y 59.
+- **Lado azul o abrir el draft.** Hasta 2025 iban siempre juntos; en 2026 se pueden separar. El azul ganó
+  el 55,7 %, 2,3 puntos más de lo esperable por el nivel de los equipos (rango de 0,4 a 4,2). Abrir el
+  draft no mostró ventaja: 0,2 puntos, de -1,7 a 2,2.
+- **Cuando Riot toca a un campeón.** Si lo mejora, su presencia sube 2,5 puntos más que la de campeones
+  igual de usados (rango de 0,9 a 4,1); si lo empeora, baja 3,3 (de 1,0 a 5,6). Son promedios chicos: solo
+  el 12 % de los mejorados sube más de 10 puntos.
 - **Cambios de cada parche.** Se leen de las notas oficiales de Riot (`src/parches.py`) y se
   muestran como contexto: el modelo no los usa.
 - **Modo teclado.** Para seguir un partido en vivo sin el mouse: `1` a `5` elige de la lista,
   escribir un nombre (o un apodo, como `mf` o `j4`) y `Enter` lo carga, y `Ctrl + Z` deshace.
+- **El draft no se pierde.** Queda guardado en el navegador y vuelve al recargar la página.
 - **Acierto en vivo.** Cuenta cuántas veces acierta mientras se carga un draft. Con partidos que
   el modelo ya conoce, sale más alto que el real.
 
@@ -153,6 +165,7 @@ Copiar `.env.example` como `.env`, completar la key propia de GRID y después:
 .venv\Scripts\python.exe src\fichas.py tabla
 .venv\Scripts\python.exe src\fichas.py comprobar
 .venv\Scripts\python.exe src\ligas.py tabla
+.venv\Scripts\python.exe src\anio.py
 .venv\Scripts\python.exe src\repeticion.py tabla
 .venv\Scripts\python.exe src\repeticion.py fallas
 .venv\Scripts\python.exe src\ligas.py comprobar
@@ -199,13 +212,13 @@ GitHub los corre solo en cada subida.
 ## Estructura
 
 - `src/`: código (cliente de la API, exploración, parseo y modelos)
-- `sql/`: consultas de las fichas y de la comparación de ligas
+- `sql/`: consultas de las fichas, de la comparación de ligas y del resumen del año
 - `data/raw/`: respuestas crudas de la API
 - `data/processed/`: tablas listas para analizar
 - `graficos/`: gráficos generados, capturas y GIF de la página
 - `tests/`: tests automáticos
 - `notebooks/`: recorrido por el proyecto, paso a paso
-- `docs/`: ficha del modelo, obstáculos y aprendizajes
+- `docs/`: ficha del modelo, próxima versión, obstáculos y aprendizajes
 
 ## Uso de los datos
 

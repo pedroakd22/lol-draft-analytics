@@ -4,13 +4,15 @@ Uso: python src/servidor.py   (después abrir http://localhost:8765)
 Solo se puede entrar desde esta computadora. No usa la API ni la key.
 """
 import json
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from itertools import islice
 from pathlib import Path
+from threading import Lock
 
 import joblib
 import pandas as pd
 
+from anio import leer_anio
 from baseline import cargar
 from calibrar import probabilidades
 from cliente import RAIZ
@@ -88,7 +90,7 @@ class Predictor:
         self.ligas = sorted(actual["liga"].unique(), key=orden_liga)
         self.hasta = pasado["dia"].max().strftime("%d/%m/%Y")
         self.puestos = {c: self.planes.roles.puestos(c) for c in self.campeones}
-        self.fichas, self.comparacion = leer_fichas(), leer_ligas()
+        self.fichas, self.comparacion, self.resumen = leer_fichas(), leer_ligas(), leer_anio()
         self.parches = self._parches(max(pasado["parche"].dropna().unique(), key=numero))
 
     def _parches(self, ultimo):
@@ -219,6 +221,7 @@ class Predictor:
 
 class Pedido(BaseHTTPRequestHandler):
     predictor = None
+    turno = Lock()  # los cálculos comparten la memoria del predictor: van de a uno
 
     def _responder(self, codigo, cuerpo, tipo="application/json"):
         if not isinstance(cuerpo, bytes):
@@ -239,7 +242,7 @@ class Pedido(BaseHTTPRequestHandler):
                 "equipos": p.equipos, "jugadores": p.jugadores, "ligas": p.ligas, "campeones": p.campeones,
                 "orden_equipos": ORDEN_EQUIPOS, "orden_tipos": ORDEN_TIPOS, "hasta": p.hasta, "anio": p.anio,
                 "roles": ROLES, "puestos": p.puestos, "parches": p.parches, "fichas": p.fichas,
-                "comparacion": p.comparacion})
+                "comparacion": p.comparacion, "resumen": p.resumen})
         elif self.path == "/api/partidos":  # se pide recién al abrir la pestaña: pesa 3 MB
             if REPETICION.exists():
                 self._responder(200, REPETICION.read_bytes())
@@ -255,7 +258,9 @@ class Pedido(BaseHTTPRequestHandler):
             return self._responder(404, {"error": "No existe"})
         try:
             datos = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
-            self._responder(200, accion(datos))
+            with self.turno:
+                respuesta = accion(datos)
+            self._responder(200, respuesta)
         except (ValueError, KeyError, TypeError) as e:
             self._responder(400, {"error": str(e)})
 
@@ -268,7 +273,9 @@ def main():
         raise SystemExit("Falta el modelo: corré antes src/jugadores.py tabla y src/jugadores.py test")
     print("Cargando el modelo y los partidos...", flush=True)
     Pedido.predictor = Predictor(cargar())
-    servidor = HTTPServer(("127.0.0.1", PUERTO), Pedido)
+    # Los navegadores a veces abren una conexión de más y no la usan. Atendiendo de a una,
+    # esa conexión dejaba la página congelada.
+    servidor = ThreadingHTTPServer(("127.0.0.1", PUERTO), Pedido)
     print(f"Listo: abrí http://localhost:{PUERTO}  (Ctrl + C para cerrar)", flush=True)
     try:
         servidor.serve_forever()
