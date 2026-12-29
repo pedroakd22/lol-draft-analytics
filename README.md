@@ -15,6 +15,20 @@ el promedio es 12.*
 **Official Riot Esports Data powered by GRID**
 · *lol-draft-analytics and any product on it are not endorsed or sponsored by Riot Games or GRID.*
 
+### In English
+
+**Can you predict which champion a professional League of Legends team will pick next?**
+Before each game, two teams take turns banning and picking champions: 20 turns, with over 100 options
+in each. This project predicts the next one, using 6,209 professional games from GRID's official API.
+
+- **Result:** on 776 later games that the model never trained on, the real champion was among its top 5
+  guesses **60%** of the time for picks and **62%** for bans. Simply suggesting the most popular champions
+  gets 27% and 42%.
+- **Built with:** Python, SQL (DuckDB), scikit-learn, automated tests and a small web page that runs locally.
+- **Data checks:** quality controls, training only on the past, and checks that no future information leaks in.
+
+The rest of the documentation is in Spanish.
+
 ### Por dónde empezar
 
 | Si querés ver… | Está en |
